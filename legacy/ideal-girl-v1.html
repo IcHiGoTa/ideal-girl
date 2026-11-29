@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Идеальная девушка</title>
+<style>
+:root{
+  --bg:#1a1420; --panel:#251d2e; --panel2:#2f2539; --line:#3d3148;
+  --text:#f4eaf3; --muted:#b6a5b8; --pink:#ff6fae; --pink2:#ff9ccb;
+  --green:#5fd39a; --red:#ff5d6c; --gold:#ffd166; --blue:#7cc4ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 0%,#2c1d33 0,#1a1420 55%);color:var(--text);
+  font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+h1,h2,h3{margin:.2em 0 .5em}
+small{color:var(--muted)}
+.btn{background:linear-gradient(135deg,var(--pink),#d94b8f);color:#fff;border:0;border-radius:12px;padding:10px 18px;font-weight:600}
+.btn:hover:not(:disabled){filter:brightness(1.1)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.danger{background:transparent;border:1px solid var(--red);color:var(--red)}
+.btn.sm{padding:6px 12px;font-size:13px}
+.btn.big{width:100%;padding:14px;font-size:17px;margin-top:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.pill{background:var(--panel2);border-radius:99px;padding:3px 10px;font-size:13px;color:var(--pink2);font-weight:600}
+
+.menu{max-width:760px;margin:60px auto;text-align:center;padding:0 16px}
+.menu h1{font-size:44px}
+.sub{color:var(--muted);margin-bottom:30px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px}
+.mode{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.mode span{color:var(--muted);font-size:13px}
+.mode.active{grid-column:1/-1;border-color:var(--pink);cursor:pointer}
+.mode.active:hover{background:var(--panel2)}
+.mode.locked{opacity:.55}
+
+.setup{max-width:1150px;margin:24px auto;padding:0 16px}
+.cols{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+@media(max-width:900px){.cols,main,.two{grid-template-columns:1fr!important}}
+.pref{margin-bottom:12px}
+.lbl{font-size:13px;color:var(--muted);margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:13px;cursor:pointer;user-select:none}
+.chip.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.alloc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.alloc small{display:block}
+.ctr{display:flex;align-items:center;gap:8px}
+.ctr button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:18px}
+.ctr span{min-width:22px;text-align:center;font-weight:700}
+.preview{display:flex;justify-content:center;margin-top:12px}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:700;font-size:18px}
+.hud{display:flex;gap:10px;flex-wrap:wrap;font-weight:600}
+.hud span{background:var(--panel);padding:5px 12px;border-radius:99px;border:1px solid var(--line)}
+main{display:grid;grid-template-columns:390px 1fr;gap:16px;padding:16px 20px;max-width:1350px;margin:0 auto}
+.girl .top{display:flex;gap:14px;align-items:center}
+.girl .name{font-size:22px;font-weight:700}
+.bubble{background:var(--panel2);border-radius:14px;padding:10px 14px;margin:12px 0;font-style:italic}
+.bar{height:12px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#ff4f8f,#ffb3d6);border-radius:99px;transition:width .4s}
+.bar.s>i{background:linear-gradient(90deg,#7c6cff,#b9a8ff)}
+.bar.g>i{background:linear-gradient(90deg,#3fae7a,#8ff0c0)}
+.bar.e>i{background:linear-gradient(90deg,#f5b833,#ffe08a)}
+.relrow{display:flex;justify-content:space-between;font-size:14px;margin:4px 0}
+.sect{margin-top:14px}
+.sect h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:var(--panel2);border-radius:8px;padding:4px 9px;font-size:13px}
+.tag.ok{outline:1px solid var(--green)}
+.tag.no{outline:1px solid #6b4a5a;opacity:.85}
+.prof{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.prof span:nth-child(odd){color:var(--muted)}
+.unk{color:#8b7a8e;font-style:italic}
+.stat{display:grid;grid-template-columns:1fr 40px 30px;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.stat .bar{grid-column:1/-1;height:7px;margin-top:-2px}
+.plus{width:26px;height:26px;border-radius:7px;border:0;background:var(--gold);color:#222;font-weight:800}
+.col{display:flex;flex-direction:column;gap:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.stages{display:flex;gap:4px;margin:8px 0 14px}
+.stages div{flex:1;height:6px;border-radius:9px;background:var(--panel2)}
+.stages div.done{background:var(--green)}
+.stages div.cur{background:var(--pink)}
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.task{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;color:var(--text)}
+.task:hover:not(:disabled){border-color:var(--pink)}
+.task.done{border-color:var(--green);opacity:.75}
+.task b{display:block;margin-bottom:4px}
+.actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.act{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text);text-align:left}
+.act:hover:not(:disabled){border-color:var(--pink2)}
+.act .ic{font-size:22px}
+.act b{display:block}
+.special{border-color:var(--gold);background:linear-gradient(135deg,#3a2f22,#2a2230)}
+.timer{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--panel2);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.log{max-height:220px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.log div{padding:4px 8px;border-radius:6px;background:var(--panel2)}
+.log .g{color:var(--green)} .log .b{color:var(--red)} .log .n{color:var(--muted)} .log .i{color:var(--blue)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.friend{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.friend:last-child{border-bottom:0}
+.friend .bar{width:80px;height:7px}
+
+.ov{position:fixed;inset:0;background:rgba(10,5,14,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;animation:f .2s}
+@keyframes f{from{opacity:0}}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;max-width:540px;width:100%;max-height:90vh;overflow:auto}
+.opts{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);text-align:left}
+.opt:hover:not(:disabled){border-color:var(--pink)}
+.say{display:flex;gap:12px;align-items:flex-start;margin:10px 0}
+.say .who{font-weight:700;color:var(--pink2);white-space:nowrap}
+.res{font-size:44px;text-align:center}
+.center{text-align:center}
+.score{font-size:60px;font-weight:800;color:var(--gold)}
+.delta{font-weight:700} .delta.p{color:var(--green)} .delta.m{color:var(--red)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ================== ДАННЫЕ ================== */
+const DAY_MS = 24*60*60*1000;   // энергия восстанавливается через 24 реальных часа
+const MAX_ENERGY = 10;
+const TASKS_PER_DAY = 2;
+
+const STATS = [
+  {id:'char',  name:'Характер',             icon:'💗', desc:'Мягкость, верность, меньше ссор. Усиливает рост отношений.'},
+  {id:'look',  name:'Внешность',            icon:'✨', desc:'Свидания, поездки, шанс изменения внешности.'},
+  {id:'skill', name:'Навыки и быт',         icon:'🍳', desc:'Готовка, уют, совместная жизнь, помощь с деньгами.'},
+  {id:'intel', name:'Интеллект и интересы', icon:'📚', desc:'Разговоры, хобби, умение решать конфликты.'},
+  {id:'social',name:'Социальный круг',      icon:'👥', desc:'Друзья, родители, полезные знакомства.'},
+];
+const STATNAME = Object.fromEntries(STATS.map(s=>[s.id,s.icon+' '+s.name]));
+
+const ETHNIC = {
+  slavic:  {n:'Славянка',   skin:'#f8dcc8',sh:'#eebfa6',names:['Аня','Лиза','Маша','Катя','Соня','Вика','Алина','Даша','Полина','Настя','Варя','Лера']},
+  asian:   {n:'Азиатка',    skin:'#f6dcc0',sh:'#e8c29f',names:['Юки','Сакура','Мин-джи','Лин','Мэй','Хана','Аюми','Джи-ын']},
+  latina:  {n:'Латинка',    skin:'#e2b48e',sh:'#c99470',names:['Изабелла','Камила','Валентина','Лусия','Марисоль','Габриэла','Каролина']},
+  european:{n:'Европейка',  skin:'#f6d6c2',sh:'#e8b9a0',names:['Клэр','Софи','Эмма','Лаура','Джулия','Хлоя','Элен']},
+  scandi:  {n:'Скандинавка',skin:'#fbe6da',sh:'#efc7b4',names:['Астрид','Фрея','Ингрид','Сигрид','Лив','Майя']},
+  african: {n:'Мулатка',    skin:'#a8714f',sh:'#8a5a3e',names:['Амара','Зара','Нала','Аиша','Имани','Келли']},
+  eastern: {n:'Восточная',  skin:'#e9c29e',sh:'#d3a57e',names:['Лейла','Ясмин','Амира','Дина','Самира','Мадина']},
+};
+const AGES = {a18:{n:'18–21',r:[18,21]},a22:{n:'22–25',r:[22,25]},a26:{n:'26–30',r:[26,30]},a31:{n:'31–35',r:[31,35]}};
+
+const APPEAR = {
+  ethnic: {name:'Типаж',      opts:Object.fromEntries(Object.entries(ETHNIC).map(([k,v])=>[k,v.n]))},
+  hair:   {name:'Цвет волос', opts:{blonde:'Блондинка',brunette:'Брюнетка',red:'Рыжая',brown:'Шатенка',black:'Чёрные',pink:'Розовые',silver:'Серебристые'}},
+  length: {name:'Длина волос',opts:{short:'Короткие',medium:'Средние',long:'Длинные'}},
+  glasses:{name:'Очки',       opts:{yes:'В очках',no:'Без очков'}},
+  figure: {name:'Фигура',     opts:{slim:'Стройная',sport:'Спортивная',curvy:'Пышная'}},
+  chest:  {name:'Грудь',      opts:{small:'Маленькая',medium:'Средняя',big:'Большая'}},
+  style:  {name:'Стиль',      opts:{classic:'Классика',goth:'Гот',jirai:'Джирай-кэй',sport:'Спортивный',kawaii:'Кавай',business:'Деловой',punk:'Панк'}},
+};
+const CHANGEABLE = ['hair','length','glasses','style','figure'];
+const HAIRC = {blonde:'#f3d27a',brunette:'#3b2417',red:'#c4472a',brown:'#7a4a2a',black:'#17121b',pink:'#f08cc0',silver:'#c9cfd8'};
+const STYLEC = {classic:['#e9dcc9','#7d5a50'],goth:['#3a2c44','#2a1d2e'],jirai:['#f7c6d9','#1d1a24'],sport:['#bfe3f5','#2b7bb9'],
+  kawaii:['#ffe0ef','#ff7eb6'],business:['#dfe4ea','#2f3a4a'],punk:['#d9d9d9','#c0262d']};
+
+/* Анкета девушки */
+const HOBBIES = ['рисование','видеоигры','йога','игра на гитаре','готовка','книги','танцы','фотография','аниме','настолки','вязание','скалолазание'];
+const MUSIC  = ['рок','поп','рэп','k-pop','инди','метал','электроника','джаз','классика'];
+const FOOD   = ['итальянская кухня','суши и роллы','грузинская кухня','тако и буррито','французская выпечка','корейская кухня','бургеры','вегетарианская еда'];
+const MOVIES = ['комедии','ужастики','аниме','мелодрамы','фантастика','детективы','документалки'];
+const COLORS = ['красный','чёрный','розовый','белый','синий','зелёный','фиолетовый','жёлтый'];
+const FACTS  = {music:'Любимая музыка',food:'Любимая еда',movie:'Любимое кино',color:'Любимый цвет',type:'Её типаж парней',secret:'Секрет'};
+const SECRETS = [
+  {id:'ex',      t:'До сих пор иногда переписывается с бывшим', talk:'Слушай, я знаю про бывшего. Давай просто честно поговорим?', ok:'Я... боялась, что ты узнаешь. Я всё ему напишу и закончу это. Спасибо, что не кричишь.'},
+  {id:'tattoo',  t:'Мечтает о татуировке, но боится',             talk:'А давай вместе набьём парные татуировки?', ok:'Ты... откуда ты узнал?! Да! Да-да-да!'},
+  {id:'heights', t:'Панически боится высоты',                     talk:'Я знаю, что ты боишься высоты. Со мной можешь ничего не бояться.', ok:'Ты запомнил... Мне никто раньше так не говорил.'},
+  {id:'insecure',t:'Стесняется своей фигуры',                     talk:'Знаешь, ты самая красивая. Именно такая, какая есть.', ok:'Правда? Мне... мне очень нужно было это услышать.'},
+  {id:'poems',   t:'Тайно пишет стихи',                           talk:'Почитаешь мне свои стихи? Обещаю не смеяться.', ok:'Ты знаешь?.. Ладно. Только тебе. Только сегодня.'},
+  {id:'lonely',  t:'Боится, что её бросят, как в детстве',         talk:'Я хочу, чтобы ты знала: я никуда не денусь.', ok:'*долго обнимает тебя молча*'},
+];
+
+/* Ты: внешний вид и уход */
+const BODY = ['худощавый','обычный','спортивный','мускулистый'];
+const MSTYLE = {casual:'Кэжуал',classic:'Классика',street:'Стритвир',sport:'Спорт',alt:'Неформал'};
+const STYLE2M = {classic:'classic',business:'classic',goth:'alt',punk:'alt',sport:'sport',kawaii:'street',jirai:'street'};
+const bodyIdx = fit=>Math.min(3,Math.floor(fit/25));
+
+/* Друзья */
+const FROLES = ['Лучшая подруга','Сестра','Одногруппница','Коллега','Друг детства'];
+const MALE = ['Костя','Дима','Макс','Артём','Никита','Илья'];
+const PERS = {
+  chatty: {n:'Болтушка', att:50,info:20, d:'Всё расскажет, только спроси'},
+  kind:   {n:'Добрая',   att:45,info:5,  d:'Хочет, чтобы подруга была счастлива'},
+  skeptic:{n:'Скептик',  att:25,info:-10,d:'Не доверяет тебе'},
+  envious:{n:'Завистница',att:30,info:0, d:'Может настроить её против тебя'},
+};
+
+const TIERS = ['Холодна','Присматривается','Симпатия','Влюблена','Очень любит','Без ума от тебя'];
+function tier(r){return r<=20?0:r<=45?1:r<=75?2:r<=105?3:r<=135?4:5}
+const QUOTES = [
+  ['Чего тебе?','Я занята.','Хм... ну допустим.'],
+  ['Ты забавный, знаешь?','Может, сходим куда-нибудь... когда-нибудь.','Ладно, ты не такой уж скучный.'],
+  ['Мне с тобой хорошо.','Напишешь вечером?','Ты сегодня какой-то милый.'],
+  ['Я скучала!','Ты лучший, правда.','Обнимешь меня?'],
+  ['Не представляю дня без тебя.','Давай всегда так?','Ты мой самый близкий человек.'],
+  ['Ты — мой человек. Навсегда.','Я тебя обожаю! 💕','Хочу прожить с тобой всю жизнь.'],
+];
+const STYLEQ = {classic:'Пойдём выпьем кофе? Я знаю чудесное место.',goth:'Луна сегодня красивая. Почти как ты.',
+  jirai:'Ты же не уйдёшь от меня? Обещай!',sport:'Утренняя пробежка вместе? Я в деле!',kawaii:'Ня~ ты пришёл! ♡',
+  business:'Я выделила тебе время в расписании 😉',punk:'Пошли на концерт, скучный ты мой!'};
+
+const DREAMS = [
+  {id:'sea',name:'Увидеть море',steps:[{t:'Накопить на путёвку',cost:300,stat:'skill'},{t:'Уговорить её взять отпуск',cost:0,stat:'social'},{t:'Поездка к морю',cost:500,stat:'look'}]},
+  {id:'cafe',name:'Открыть свою кофейню',steps:[{t:'Курсы бариста',cost:200,stat:'skill'},{t:'Найти помещение',cost:400,stat:'social'},{t:'Торжественное открытие',cost:800,stat:'intel'}]},
+  {id:'cat',name:'Завести котика',steps:[{t:'Договориться с хозяином квартиры',cost:0,stat:'social'},{t:'Выбрать котика в приюте',cost:50,stat:'char'},{t:'Обустроить дом для кота',cost:150,stat:'skill'}]},
+  {id:'concert',name:'Попасть на концерт любимой группы',steps:[{t:'Достать билеты',cost:250,stat:'social'},{t:'Сделать мерч своими руками',cost:30,stat:'skill'},{t:'Пробиться за автографом',cost:100,stat:'look'}]},
+  {id:'japan',name:'Съездить в Японию',steps:[{t:'Выучить японский вместе',cost:100,stat:'intel'},{t:'Оформить визы',cost:150,stat:'social'},{t:'Поездка в Японию',cost:1500,stat:'look'}]},
+  {id:'book',name:'Издать свою книгу',steps:[{t:'Помочь дописать рукопись',cost:0,stat:'intel'},{t:'Найти иллюстратора',cost:200,stat:'social'},{t:'Напечатать тираж',cost:600,stat:'skill'}]},
+  {id:'stage',name:'Выступить на большой сцене',steps:[{t:'Найти студию',cost:100,stat:'social'},{t:'Месяц репетиций',cost:150,stat:'skill'},{t:'Выступление',cost:50,stat:'look'}]},
+];
+
+/* ================== ЗАДАНИЯ ЭТАПОВ ================== */
+const STAGES = [
+  {name:'Знакомство',  need:35,  tasks:['chat','firstdate','smallgift']},
+  {name:'Свидания',    need:55,  tasks:['cinema','hobby','friends']},
+  {name:'Отношения',   need:80,  tasks:['parents','trip','cook']},
+  {name:'Всё серьёзно',need:105, tasks:['movein','fight','future']},
+  {name:'Помолвка',    need:130, tasks:['ring','proposal']},
+  {name:'Свадьба',     need:999, tasks:['wedding']},
+];
+const isStyle = (g,...s)=>s.includes(g.app.style);
+const TASKS = {
+  chat:{title:'Первая переписка',stat:'intel',text:g=>`Ты нашёл страничку ${g.name}. Нужно написать так, чтобы она ответила.`,
+    opts:g=>[{l:'Скинуть смешной мем',mod:0},{l:`Спросить про её хобби (${g.hobby})`,mod:12},{l:'«Привет, как дела?»',mod:-12}],
+    win:{rel:8,pts:1},lose:{rel:-4},ok:'Она ответила смайликом и вопросом. Диалог пошёл!',bad:'Прочитано. Без ответа...'},
+  firstdate:{title:'Первое свидание',stat:'look',text:g=>`${g.name} согласилась встретиться. Куда пойдёте?`,
+    opts:g=>[{l:'Прогулка по парку',mod:0},{l:'Уютное кафе',cost:40,mod:8},
+      g.known.food?{l:`Ресторан: ${g.food} ★`,cost:120,mod:24}:{l:'Ресторан наугад',cost:120,mod:8,learn:'food'}],
+    win:{rel:10,pts:1},lose:{rel:-5},ok:'Вы проговорили несколько часов и не заметили, как стемнело.',bad:'Неловкие паузы, она весь вечер смотрела в телефон.'},
+  smallgift:{title:'Первый подарок',stat:'char',text:g=>`Небольшой знак внимания для ${g.name}.`,
+    opts:g=>{const c=g.known.color?g.color:pick(COLORS);return [{l:'Шоколадка',cost:15,mod:0},{l:'Букет цветов',cost:35,mod:6},
+      {l:g.known.color?`Шарф её любимого цвета (${c}) ★`:`Шарф, цвет наугад: ${c}`,cost:60,mod:c===g.color?22:2,learn:'color'}]},
+    win:{rel:8,pts:1},lose:{rel:-3},ok:'Она улыбнулась и выложила подарок в сторис.',bad:'«Спасибо...» — сказала она без особого энтузиазма.'},
+
+  cinema:{title:'Поход в кино',stat:'intel',text:()=>'Какой фильм выберешь?',
+    opts:g=>{let list=shuffle(MOVIES.filter(m=>m!==g.movie)).slice(0,2);
+      if(g.known.movie||Math.random()<.5)list.push(g.movie);else list.push(shuffle(MOVIES.filter(m=>m!==g.movie&&!list.includes(m)))[0]);
+      return shuffle(list).map(m=>({l:`Жанр: ${m}${g.known.movie&&m===g.movie?' ★':''}`,cost:25,mod:m===g.movie?22:-4,learn:'movie'}))},
+    win:{rel:9,pts:1},lose:{rel:-4},ok:'Она держала тебя за руку весь фильм.',bad:'Ей было скучно, и она это не скрывала.'},
+  hobby:{title:'Совместить хобби',stat:'intel',text:g=>`Хобби ${g.name} — ${g.hobby}. Пора найти что-то общее.`,
+    opts:[{l:'Попробовать её хобби',mod:10},{l:'Затащить её в своё',mod:-8},{l:'Найти новое общее дело',cost:60,mod:5}],
+    win:{rel:10,pts:2},lose:{rel:-5},ok:'Теперь у вас есть общее занятие, и она в восторге.',bad:'Кажется, вы слишком разные...'},
+  friends:{title:'Вечер с её друзьями',stat:'social',text:g=>`Друзья ${g.name} хотят на тебя посмотреть.`,
+    opts:[{l:'Быть душой компании',mod:g=>g.stats.social>=10?12:0},{l:'Тихо слушать и улыбаться',mod:0},{l:'Угостить всех',cost:100,mod:15}],
+    win:{rel:8,pts:2,friends:10},lose:{rel:-6,friends:-8},ok:'Друзья одобрили. «Держись за него», — сказали они.',bad:'Друзья шептались, а потом она весь вечер была задумчивой.'},
+
+  parents:{title:'Знакомство с родителями',stat:'social',minRel:50,text:g=>`Ужин у родителей ${g.name}. Её папа строгий.`,
+    opts:[{l:'Принести торт',cost:20,mod:5},{l:'Подарки маме и папе',cost:120,mod:15},{l:'Прийти с пустыми руками',mod:-15}],
+    win:{rel:14,pts:2},lose:{rel:-8},ok:'Папа пожал руку, мама дала с собой пирожков.',bad:'Папа весь ужин смотрел на тебя как на врага.'},
+  trip:{title:'Поездка на выходные',stat:'look',text:()=>'Куда поедете вдвоём?',
+    opts:g=>[{l:'На дачу',cost:30,mod:0},{l:'В другой город',cost:250,mod:12},{l:'На море',cost:600,mod:22},
+      ...(g.known.music?[{l:`Фестиваль, где играют ${g.music} ★`,cost:350,mod:28}]:[])],
+    win:{rel:14,pts:2},lose:{rel:-6},ok:'Лучшие выходные. Сотня общих фото.',bad:'Дождь, поломка и ссора в дороге.'},
+  cook:{title:'Ужин своими руками',stat:'skill',text:()=>'Вы решили приготовить ужин вместе.',
+    opts:g=>[{l:'Готовить строго по рецепту',cost:15,mod:5},{l:'Импровизировать',cost:15,mod:-5},
+      ...(g.known.food?[{l:`Приготовить её любимое: ${g.food} ★`,cost:40,mod:20}]:[]),{l:'Заказать доставку и выдать за своё',cost:40,mod:-15}],
+    win:{rel:10,pts:2},lose:{rel:-5},ok:'Вкусно, весело, вся кухня в муке.',bad:'Пожарная сигнализация оценила ваш ужин.'},
+
+  movein:{title:'Съехаться',stat:'skill',minRel:80,text:()=>'Пора жить вместе. Где?',
+    opts:[{l:'У неё',mod:0},{l:'У тебя',mod:3},{l:'Снять новую квартиру вместе',cost:400,mod:15}],
+    win:{rel:14,pts:2},lose:{rel:-8},ok:'Теперь у вас общий дом и общая зубная паста.',bad:'Быт оказался сложнее, чем казалось...'},
+  fight:{title:'Первая серьёзная ссора',stat:'char',text:()=>'Мелочь переросла в крупную ссору. Как поступишь?',
+    opts:[{l:'Признать свою часть вины',mod:12},{l:'Доказать, что прав',mod:-12},{l:'Молча обнять',mod:6}],
+    win:{rel:12,pts:2},lose:{rel:-10},ok:'Вы помирились и стали только ближе.',bad:'Она хлопнула дверью и ушла ночевать к подруге.'},
+  future:{title:'Разговор о будущем',stat:'intel',text:()=>'Вечер, плед, чай. Самое время поговорить о будущем.',
+    opts:[{l:'Рассказать о своих мечтах',mod:5},{l:'Спросить о её мечте',mod:g=>g.dream.done?25:g.dream.step>0?12:0},{l:'Отшутиться',mod:-15}],
+    win:{rel:12,pts:2},lose:{rel:-6},ok:'Вы поняли, что хотите одного и того же.',bad:'Она поняла, что ты не готов к серьёзному.'},
+
+  ring:{title:'Выбрать кольцо',stat:'look',minRel:100,text:()=>'Нужно кольцо. Она ничего не должна заподозрить.',
+    opts:[{l:'Простое',cost:200,mod:0},{l:'Изящное',cost:800,mod:12},{l:'Роскошное',cost:2000,mod:25}],
+    win:{rel:6,pts:1},lose:{rel:-3},ok:'Кольцо идеальное. Она ничего не подозревает.',bad:'Она случайно нашла чек... сюрприз испорчен.'},
+  proposal:{title:'Сделать предложение',stat:'char',minRel:115,req:'ring',text:g=>`Момент истины. Как сделаешь предложение ${g.name}?`,
+    opts:g=>[{l:'Дома за ужином',mod:0},
+      {l:'На крыше на закате'+(g.secret==='heights'&&g.known.secret?' ⚠ она боится высоты':''),cost:150,mod:g.secret==='heights'?-30:10},
+      {l:g.dream.done?'В месте, связанном с её мечтой':'Под живую музыку',cost:300,mod:g.dream.done?22:12}],
+    win:{rel:20,pts:3},lose:{rel:-12},ok:'Она расплакалась и сказала «ДА!» 💍',bad:'«Мне нужно подумать...» Кажется, ей рано.'},
+
+  wedding:{title:'Свадьба',stat:'social',minRel:140,text:()=>'Главный день. Какую свадьбу устроите?',
+    opts:[{l:'Скромная роспись',cost:1000,mod:0},{l:'Классическая свадьба',cost:3000,mod:10},{l:'Шикарная свадьба',cost:7000,mod:20}],
+    win:{rel:15,pts:0},lose:{rel:-20},ok:'',bad:'Накануне она сказала «я не уверена» и уехала к маме...'},
+};
+
+/* Особые задания — дают 🪄 очко изменения */
+const SPECIALS = [
+  {t:'Она заболела',stat:'skill',d:'Температура, плед и сериалы. Позаботься о ней.',
+    opts:[{l:'Сварить бульон и купить лекарства',cost:30,mod:10},{l:'Написать «выздоравливай»',mod:-20},{l:'Приехать с пледом и мандаринами',cost:20,mod:15}]},
+  {t:'Котёнок под дождём',stat:'char',d:'Вы нашли мокрого котёнка у подъезда.',
+    opts:[{l:'Забрать домой',cost:40,mod:15},{l:'Отнести в приют',mod:5},{l:'Пройти мимо',mod:-30}]},
+  {t:'Подруга в беде',stat:'social',d:'У её лучшей подруги проблемы, и она переживает.',
+    opts:[{l:'Помочь с переездом',mod:8},{l:'Одолжить денег',cost:150,mod:15},{l:'Сказать, что занят',mod:-20}]},
+  {t:'Важный экзамен',stat:'intel',d:'У неё завтра экзамен, а она в панике.',
+    opts:[{l:'Готовиться вместе всю ночь',mod:12},{l:'Оплатить репетитора',cost:120,mod:15},{l:'Пожелать удачи',mod:-5}]},
+  {t:'Фотосессия мечты',stat:'look',d:'Она давно хотела красивые фото.',
+    opts:[{l:'Найти фотографа',cost:150,mod:15},{l:'Снимать самому',mod:0},{l:'Студия и платье напрокат',cost:300,mod:22}]},
+  {t:'Ночной квест',stat:'intel',d:'Сделай ей сюрприз-квест по городу.',
+    opts:[{l:'Придумать квест самому',cost:50,mod:12},{l:'Скинуть загадку в чат',mod:-5},{l:'Сходить в квест-рум',cost:80,mod:8}]},
+];
+
+const BAD_EVENTS = [
+  {t:'Опоздала на 2 часа',d:g=>`${g.name} опоздала на свидание на два часа и даже не извинилась.`},
+  {t:'Сцена ревности',d:g=>`${g.name} увидела твой лайк под фото одногруппницы и устроила сцену.`},
+  {t:'Забыла про важное',d:g=>`У тебя был важный день, а ${g.name} про него забыла.`},
+  {t:'Импульсивная покупка',d:g=>`${g.name} «одолжила» у тебя 120$ на очередную сумку.`,money:-120},
+  {t:'Флирт с барменом',d:g=>`В баре ${g.name} слишком мило болтала с барменом.`},
+  {t:'Отменила планы',d:g=>`${g.name} в последний момент отменила ваши планы ради тусовки.`},
+];
+const GOOD_EVENTS = [
+  {stat:'skill',t:'Ужин-сюрприз',d:g=>`${g.name} приготовила тебе ужин. Ты сэкономил на еде.`,rel:3,money:60},
+  {stat:'social',t:'Полезное знакомство',d:g=>`${g.name} познакомила тебя с человеком, который дал тебе подработку.`,rel:2,money:200},
+  {stat:'look',t:'Новый образ',d:g=>`${g.name} пришла на встречу в новом образе. Ты не мог отвести глаз.`,rel:5},
+  {stat:'intel',t:'Помощь с работой',d:g=>`${g.name} помогла тебе с рабочим проектом. Премия!`,rel:2,money:120},
+  {stat:'char',t:'Тёплые слова',d:g=>`${g.name} написала тебе длинное сообщение о том, как ты ей дорог.`,rel:6},
+];
+
+/* ================== УТИЛИТЫ ================== */
+const app = document.getElementById('app');
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const val=x=>typeof x==='function'?x(S.girl):x;
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const SAVE='ideal_gf_save_v2';
+const store=(()=>{try{const t='__t';localStorage.setItem(t,t);localStorage.removeItem(t);return localStorage}catch(e){const m={};return{getItem:k=>m[k]??null,setItem:(k,v)=>m[k]=String(v),removeItem:k=>delete m[k]}}})();
+let S=null, SETUP=null, CUR=null;
+function save(){store.setItem(SAVE,JSON.stringify(S))}
+function load(){try{return JSON.parse(store.getItem(SAVE))}catch(e){return null}}
+function modal(html){closeModal();const d=document.createElement('div');d.className='ov';d.id='ov';d.innerHTML=`<div class="modal">${html}</div>`;document.body.appendChild(d)}
+function closeModal(){const o=document.getElementById('ov');if(o)o.remove()}
+function log(text,cls='n'){S.log.unshift({d:S.day,text,cls});S.log=S.log.slice(0,50)}
+const dl=x=>x>0?`<span class="delta p">+${x}%</span>`:x<0?`<span class="delta m">${x}%</span>`:'<span class="delta">±0%</span>';
+const hms=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')};
+
+/* ================== АВАТАР (по пояс) ================== */
+function avatar(a,rel=60,size=150){
+  const E=ETHNIC[a.ethnic]||ETHNIC.slavic;
+  const hc=HAIRC[a.hair]||'#3b2417', [c1,c2]=STYLEC[a.style]||STYLEC.classic, skin=E.skin, skinSh=E.sh;
+  const IRIS={blonde:'#3f7fbf',brunette:'#6b3f22',red:'#3f8f5a',brown:'#7a4a2a',black:'#3a2a4a',pink:'#c24f8f',silver:'#5a7fa8'};
+  const darkEyes=['asian','latina','african','eastern'].includes(a.ethnic)&&!['pink','silver'].includes(a.hair);
+  const iris=darkEyes?'#4a2e1e':(IRIS[a.hair]||'#5b3a2a');
+  const ey=a.ethnic==='asian'?0.72:1;           // форма глаз
+  const t=tier(rel);
+  avatar.n=(avatar.n||0)+1; const id='av'+avatar.n;
+
+  const F={slim:{S:46,W:25,H:35},sport:{S:52,W:29,H:38},curvy:{S:50,W:30,H:50}}[a.figure]||{S:48,W:27,H:38};
+  const C={small:{r:11,o:.55},medium:{r:17,o:.85},big:{r:24,o:1}}[a.chest]||{r:17,o:.85};
+  const r=C.r, by=206+r*0.25, bx=11+r*0.62;
+  const B=Math.max(F.S-8, bx+r*0.95);
+  const U=F.W+4+r*0.1;
+  const X=d=>100+d;
+  const torso=`M${X(-F.S)} 176 Q${X(-F.S-3)} 190 ${X(-B)} ${by-r*0.4} Q${X(-B-2)} ${by+r*0.6} ${X(-U)} ${by+r+6}
+    Q${X(-F.W-1)} 248 ${X(-F.W)} 258 Q${X(-F.H+2)} 274 ${X(-F.H)} 292 L${X(F.H)} 292 Q${X(F.H-2)} 274 ${X(F.W)} 258
+    Q${X(F.W+1)} 248 ${X(U)} ${by+r+6} Q${X(B+2)} ${by+r*0.6} ${X(B)} ${by-r*0.4} Q${X(F.S+3)} 190 ${X(F.S)} 176
+    Q${X(F.S-8)} 166 112 164 L88 164 Q${X(-F.S+8)} 166 ${X(-F.S)} 176Z`;
+  const armPath=sg=>`M${X(sg*(F.S-6))} 170 Q${X(sg*(F.S+12))} 180 ${X(sg*(F.S+10))} 222 L${X(sg*(F.H+14))} 292 L${X(sg*(F.H-2))} 292 L${X(sg*(F.W+2))} 236 Q${X(sg*(B-4))} 200 ${X(sg*(F.S-6))} 186Z`;
+  const arm=sg=>`<path d="${armPath(sg)}" fill="${c2}"/><path d="${armPath(sg)}" fill="rgba(0,0,0,.28)"/>`;
+  const bust=[-1,1].map(sg=>{const cx=X(sg*bx);return `
+    <ellipse cx="${cx}" cy="${by+r*0.55}" rx="${r*0.95}" ry="${r*0.55}" fill="rgba(0,0,0,${.28*C.o})" clip-path="url(#tc${id})"/>
+    <ellipse cx="${cx}" cy="${by}" rx="${r}" ry="${r*0.9}" fill="${c2}"/>
+    <ellipse cx="${cx}" cy="${by}" rx="${r}" ry="${r*0.9}" fill="url(#vol${id})" opacity="${C.o}"/>
+    <path d="M${cx-r*0.55*sg} ${by-r*0.6} Q${cx+r*0.1*sg} ${by-r*0.85} ${cx+r*0.7*sg} ${by-r*0.35}" stroke="rgba(255,255,255,${.2*C.o})" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M${cx-r*0.95} ${by+r*0.1} Q${cx} ${by+r*1.15} ${cx+r*0.95} ${by+r*0.1}" stroke="rgba(0,0,0,${.35*C.o})" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}).join('');
+  const crease = r>12?`<path d="M100 ${by-r*0.55} Q99 ${by} 100 ${by+r*0.45}" stroke="rgba(0,0,0,.3)" stroke-width="1.8" fill="none" stroke-linecap="round"/>`:'';
+  const waistFold=`<path d="M${X(-F.W+3)} 258 Q100 262 ${X(F.W-3)} 258" stroke="rgba(0,0,0,.18)" stroke-width="2" fill="none"/>`;
+  const neckline=`<path d="M88 164 Q100 182 112 164Z" fill="${skin}"/>`;
+
+  const top='M54 96 Q48 34 100 32 Q152 34 146 96';
+  const back = a.length==='short'
+      ? `<path d="${top} Q150 126 136 136 L64 136 Q50 126 54 96Z" fill="${hc}"/>`
+    : a.length==='medium'
+      ? `<path d="${top} Q154 150 146 182 Q132 188 120 178 L80 178 Q68 188 54 182 Q46 150 54 96Z" fill="${hc}"/>`
+      : `<path d="${top} Q160 180 156 284 L44 284 Q40 180 54 96Z" fill="${hc}"/>`;
+
+  const head=`<rect x="91" y="128" width="18" height="42" rx="6" fill="${skin}"/>
+    <path d="M91 150 Q100 158 109 150 L109 140 L91 140Z" fill="${skinSh}"/>
+    <path d="M64 92 Q64 52 100 50 Q136 52 136 92 Q136 120 118 136 Q100 148 82 136 Q64 120 64 92Z" fill="${skin}"/>`;
+  const eye=(x,flip)=>`<g>
+      <ellipse cx="${x}" cy="100" rx="${8+(1-ey)*3}" ry="${10*ey}" fill="#fff"/>
+      <ellipse cx="${x}" cy="101" rx="6.5" ry="${8.5*ey}" fill="${iris}"/>
+      <ellipse cx="${x}" cy="102" rx="3.5" ry="${4.5*ey}" fill="#1d1420"/>
+      <circle cx="${x-2.5}" cy="${100-3*ey}" r="2.2" fill="#fff"/><circle cx="${x+2.5}" cy="${101+4*ey}" r="1.1" fill="#fff"/>
+      <path d="M${x-9-(1-ey)*3} ${100-7*ey} Q${x} ${100-14*ey} ${x+9+(1-ey)*3} ${100-8*ey}" stroke="#2a1b2e" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M${flip?x-9:x+9} ${100-7*ey} l${flip?-3:3} -2" stroke="#2a1b2e" stroke-width="2" stroke-linecap="round"/>
+    </g>`;
+  const brows=`<path d="M76 82 Q84 79 92 82" stroke="${hc}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/>
+    <path d="M108 82 Q116 79 124 82" stroke="${hc}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/>`;
+  const lip = a.style==='goth'?'#5a1030':a.style==='jirai'?'#e0537e':'#c95c6b';
+  const mouth = t>=2?`<path d="M93 124 Q100 131 107 124" stroke="${lip}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
+    : t===1?`<path d="M94 126 L106 126" stroke="${lip}" stroke-width="2.6" stroke-linecap="round"/>`
+    : `<path d="M93 128 Q100 122 107 128" stroke="${lip}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  const blush=`<ellipse cx="78" cy="116" rx="7" ry="3.5" fill="#ff7a9a" opacity="${0.12+t*0.08}"/><ellipse cx="122" cy="116" rx="7" ry="3.5" fill="#ff7a9a" opacity="${0.12+t*0.08}"/>`;
+  const makeup = a.style==='jirai'?`<ellipse cx="84" cy="112" rx="8" ry="3" fill="#ff8fb5" opacity=".55"/><ellipse cx="116" cy="112" rx="8" ry="3" fill="#ff8fb5" opacity=".55"/>`
+    : a.style==='goth'?`<path d="M74 92 Q84 84 94 92" stroke="#2a102a" stroke-width="4" fill="none" opacity=".7"/><path d="M106 92 Q116 84 126 92" stroke="#2a102a" stroke-width="4" fill="none" opacity=".7"/>`:'';
+  const glasses = a.glasses==='yes'?`<g stroke="#2b2b2b" stroke-width="2.2" fill="rgba(255,255,255,.12)"><rect x="71" y="89" width="26" height="22" rx="8"/><rect x="103" y="89" width="26" height="22" rx="8"/><path d="M97 98 Q100 95 103 98" fill="none"/><path d="M71 96 L64 94 M129 96 L136 94" fill="none"/></g>`:'';
+
+  const bangs=`<path d="M60 96 Q56 44 100 40 Q144 44 140 96 L134 78 Q130 70 124 66 L120 82 Q114 70 108 64 L102 80 Q98 68 92 64 L86 80 Q80 70 76 66 Q68 74 66 80Z" fill="${hc}"/>`;
+  const sides = a.length==='short'
+      ? `<path d="M60 82 Q56 112 64 126 L70 122 Q66 104 68 84Z" fill="${hc}"/><path d="M140 82 Q144 112 136 126 L130 122 Q134 104 132 84Z" fill="${hc}"/>`
+    : a.length==='medium'
+      ? `<path d="M60 80 Q52 130 60 172 Q68 174 72 166 Q66 128 70 84Z" fill="${hc}"/><path d="M140 80 Q148 130 140 172 Q132 174 128 166 Q134 128 130 84Z" fill="${hc}"/>`
+      : `<path d="M60 80 Q50 140 52 196 Q60 200 64 190 Q66 140 70 84Z" fill="${hc}"/><path d="M140 80 Q150 140 148 196 Q140 200 136 190 Q134 140 130 84Z" fill="${hc}"/>`;
+  const shine=`<path d="M72 56 Q90 46 112 50" stroke="rgba(255,255,255,.35)" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+
+  let behind='', over='', cloth='';
+  if(a.style==='kawaii'){behind+=`<path d="M62 62 L58 22 L90 46Z" fill="${hc}"/><path d="M138 62 L142 22 L110 46Z" fill="${hc}"/><path d="M66 54 L64 32 L82 46Z" fill="#ff9ccb"/><path d="M134 54 L136 32 L118 46Z" fill="#ff9ccb"/>`;
+    cloth+=`<path d="M92 170 l-8 -5 v10z M108 170 l8 -5 v10z" fill="#fff"/><circle cx="100" cy="170" r="3" fill="#fff"/>`}
+  if(a.style==='jirai'){over+=`<g fill="#ff7eb6"><path d="M58 70 l-13 -9 v18z M58 70 l13 -9 v18z"/><circle cx="58" cy="70" r="4"/><path d="M142 70 l-13 -9 v18z M142 70 l13 -9 v18z"/><circle cx="142" cy="70" r="4"/></g><rect x="88" y="150" width="24" height="5" rx="2" fill="#ff7eb6"/>`;
+    cloth+=`<path d="M86 166 L100 176 L114 166" stroke="#fff" stroke-width="3" fill="none"/>`}
+  if(a.style==='sport'){over+=`<path d="M58 66 Q100 50 142 66 L142 74 Q100 58 58 74Z" fill="#fff"/>`;
+    cloth+=`<path d="M${X(-F.S+2)} 178 L${X(-F.W)} 258 M${X(F.S-2)} 178 L${X(F.W)} 258" stroke="#fff" stroke-width="3" opacity=".75"/>`}
+  if(a.style==='punk') over+=`<path d="M84 44 Q90 60 86 80" stroke="#e0263a" stroke-width="7" fill="none"/><circle cx="64" cy="112" r="3" fill="#ccc"/><circle cx="136" cy="112" r="3" fill="#ccc"/><rect x="88" y="150" width="24" height="5" fill="#111"/><circle cx="94" cy="152" r="1.5" fill="#ccc"/><circle cx="106" cy="152" r="1.5" fill="#ccc"/>`;
+  if(a.style==='classic'){over+=`<rect x="120" y="58" width="18" height="5" rx="2" fill="#f2c94c" transform="rotate(-25 129 60)"/>`;cloth+=`<path d="M92 170 Q100 180 108 170" stroke="#f5e6b8" stroke-width="1.5" fill="none"/><circle cx="100" cy="178" r="2.5" fill="#f5e6b8"/>`}
+  if(a.style==='business') cloth+=`<path d="M86 164 L100 184 L114 164 L108 162 L100 174 L92 162Z" fill="#fff"/><path d="M100 184 L${X(-F.W+4)} 262 M100 184 L${X(F.W-4)} 262" stroke="rgba(0,0,0,.35)" stroke-width="2"/>`;
+  if(a.style==='goth'){over+=`<rect x="88" y="148" width="24" height="5" fill="#111"/><circle cx="100" cy="156" r="3" fill="#a3203d"/>`;cloth+=`<path d="M88 164 Q100 182 112 164" stroke="#a3203d" stroke-width="1.5" fill="none"/>`}
+
+  return `<svg width="${size}" height="${size*1.46}" viewBox="0 0 200 292">
+    <defs>
+      <clipPath id="cl${id}"><rect width="200" height="292" rx="24"/></clipPath>
+      <clipPath id="tc${id}"><path d="${torso}"/></clipPath>
+      <radialGradient id="vol${id}" cx="42%" cy="32%" r="70%">
+        <stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+        <stop offset=".8" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".35"/>
+      </radialGradient>
+    </defs>
+    <g clip-path="url(#cl${id})">
+      <rect width="200" height="292" fill="${c1}"/>
+      ${behind}${back}${arm(-1)}${arm(1)}
+      <path d="${torso}" fill="${c2}"/>${waistFold}${neckline}${cloth}${bust}${crease}
+      ${head}${makeup}${brows}${eye(84,1)}${eye(116,0)}${blush}${mouth}
+      ${sides}${bangs}${shine}${glasses}${over}
+    </g>
+  </svg>`;
+}
+
+/* ================== МЕНЮ ================== */
+function screenMenu(){
+  closeModal();
+  const has=load();
+  app.innerHTML=`<div class="menu">
+    <h1>💘 Идеальная девушка</h1>
+    <p class="sub">Найди её. Добейся её. Дойди до свадьбы.</p>
+    <div class="modes">
+      <div class="mode active" onclick="startCareer()"><b>💼 Карьера</b><span>Собери девушку по своим предпочтениям, узнай её получше, подстройся под её вкус и дойди до свадьбы.</span></div>
+      ${['Цундэрэ','Яндэрэ','Кудэрэ','Дандэрэ'].map(m=>`<div class="mode locked"><b>🔒 ${m}</b><span>Скоро</span></div>`).join('')}
+    </div>
+    ${has&&has.phase!=='win'?`<button class="btn" onclick="continueGame()">▶ Продолжить (день ${has.day})</button>`:''}
+  </div>`;
+}
+function startCareer(){
+  const has=load();
+  if(has&&has.phase!=='win'&&!confirm('Начать новую игру? Текущее сохранение будет удалено.'))return;
+  S=null; initSetup(false); screenSetup();
+}
+function continueGame(){S=load(); if(!S)return screenMenu(); route(); tick()}
+function route(){ if(S.phase==='game')renderGame(); else if(S.phase==='newgirl')screenNewGirl(); else if(S.phase==='win')screenWin(); }
+function toMenu(){save();screenMenu()}
+
+/* ================== СОЗДАНИЕ ================== */
+function initSetup(agency){
+  SETUP={agency,left:10,stats:Object.fromEntries(STATS.map(s=>[s.id,0])),
+    prefs:S&&S.prefs?{...S.prefs}:{...Object.fromEntries(Object.keys(APPEAR).map(k=>[k,'any'])),age:'any'}};
+}
+function setPref(k,v){SETUP.prefs[k]=v;screenSetup()}
+function alloc(id,d){
+  const v=SETUP.stats[id]+d;
+  if(v<0||v>30||(d>0&&SETUP.left<=0))return;
+  SETUP.stats[id]=v;SETUP.left-=d;screenSetup();
+}
+function previewApp(){
+  const def={ethnic:'slavic',hair:'brunette',length:'long',glasses:'no',figure:'slim',chest:'medium',style:'classic'};
+  const a={};for(const k in APPEAR)a[k]=SETUP.prefs[k]==='any'?def[k]:SETUP.prefs[k];return a;
+}
+function prefRow(k,name,opts){
+  const st=SETUP;
+  return `<div class="pref"><div class="lbl">${name}</div><div class="chips">
+    <span class="chip ${st.prefs[k]==='any'?'on':''}" onclick="setPref('${k}','any')">Не важно</span>
+    ${Object.entries(opts).map(([v,n])=>`<span class="chip ${st.prefs[k]===v?'on':''}" onclick="setPref('${k}','${v}')">${n}</span>`).join('')}
+  </div></div>`;
+}
+function screenSetup(){
+  const st=SETUP;
+  app.innerHTML=`<div class="setup">
+    <div class="row" style="justify-content:space-between">
+      <h2>${st.agency?'💼 Брачное агентство (300$)':'💘 Создай свой идеал'}</h2>
+      <button class="btn ghost sm" onclick="${S?'route()':'screenMenu()'}">Назад</button>
+    </div>
+    <div class="cols">
+      <div class="panel"><h3>Какую девушку ты ищешь</h3>
+        ${prefRow('age','Возраст',Object.fromEntries(Object.entries(AGES).map(([k,v])=>[k,v.n])))}
+        ${Object.entries(APPEAR).map(([k,a])=>prefRow(k,a.name,a.opts)).join('')}
+        <small>Эти предпочтения остаются с тобой на всю игру: по ним считается, насколько девушка «идеальна».</small>
+      </div>
+      <div class="panel"><h3>Характеристики <span class="pill">Осталось: ${st.left}</span></h3>
+        ${STATS.map(s=>`<div class="alloc"><div><b>${s.icon} ${s.name}</b><small>${s.desc}</small></div>
+          <div class="ctr"><button onclick="alloc('${s.id}',-1)">−</button><span>${st.stats[s.id]}</span><button onclick="alloc('${s.id}',1)">+</button></div></div>`).join('')}
+        <div class="preview">${avatar(previewApp(),60,130)}</div>
+        <button class="btn big" ${st.left>0?'disabled':''} onclick="finishSetup()">${st.left>0?'Распредели все 10 очков':'Найти её 💘'}</button>
+      </div>
+    </div></div>`;
+}
+function makeFriends(g){
+  const roles=shuffle(FROLES).slice(0,3);
+  if(!roles.includes('Лучшая подруга'))roles[0]='Лучшая подруга';
+  const used=new Set([g.name]);
+  return roles.map(role=>{
+    let name; const pool=role==='Друг детства'?MALE:ETHNIC[g.app.ethnic].names.concat(ETHNIC.slavic.names);
+    do{name=pick(pool)}while(used.has(name)); used.add(name);
+    const pers=role==='Лучшая подруга'?pick(['chatty','kind','skeptic']):pick(Object.keys(PERS));
+    return {name,role,pers,att:PERS[pers].att+rnd(-5,5)};
+  });
+}
+function makeGirl(stats,prefs,guaranteed){
+  const app={};
+  for(const k in APPEAR){const keys=Object.keys(APPEAR[k].opts);const p=prefs[k];app[k]=(guaranteed&&p&&p!=='any')?p:pick(keys)}
+  const ar=(guaranteed&&prefs.age&&prefs.age!=='any')?AGES[prefs.age].r:[18,35];
+  const g={name:pick(ETHNIC[app.ethnic].names),age:rnd(ar[0],ar[1]),stats:{...stats},app,
+    hobby:pick(HOBBIES),music:pick(MUSIC),food:pick(FOOD),movie:pick(MOVIES),color:pick(COLORS),
+    likes:{body:rnd(0,3),style:Math.random()<.6?STYLE2M[app.style]:pick(Object.keys(MSTYLE))},
+    secret:pick(SECRETS).id,secretUsed:false,known:{},
+    dream:{id:pick(DREAMS).id,step:0,done:false},rel:30,stage:0,done:{},since:S?S.day:1};
+  g.friends=makeFriends(g);
+  return g;
+}
+function randomStats(){const s=Object.fromEntries(STATS.map(x=>[x.id,0]));for(let i=0;i<10;i++)s[pick(STATS).id]++;return s}
+function finishSetup(){
+  if(!S){
+    S={v:2,phase:'game',day:1,money:300,energy:MAX_ENERGY,resetAt:null,points:0,tokens:0,prefs:{...SETUP.prefs},
+       me:{fit:35,style:'casual',groom:50},
+       girl:null,special:null,log:[],breakups:0,girls:0,interacted:false,tasksToday:0,quote:''};
+  } else { S.money-=300; S.prefs={...SETUP.prefs}; }
+  startWithGirl(makeGirl(SETUP.stats,SETUP.prefs,true));
+}
+function startWithGirl(g){
+  S.girl=g;S.girls++;S.phase='game';S.special=null;S.interacted=false;
+  log(`Ты познакомился с ${g.name}, ${g.age} лет. Её хобби — ${g.hobby}.`,'g');
+  newQuote();save();renderGame();
+}
+
+/* ================== ЛОГИКА ================== */
+const G=()=>S.girl;
+function inAge(g,k){const r=AGES[k].r;return g.age>=r[0]&&g.age<=r[1]}
+function matchInfo(){
+  let tot=0,ok=0;
+  for(const k in APPEAR){if(S.prefs[k]!=='any'){tot++;if(G().app[k]===S.prefs[k])ok++}}
+  if(S.prefs.age&&S.prefs.age!=='any'){tot++;if(inAge(G(),S.prefs.age))ok++}
+  return {tot,ok,pct:tot?ok/tot:1};
+}
+/* Совместимость тебя с её типажом: 0..1 */
+function compat(){
+  const g=G(),m=S.me;
+  const body=1-Math.abs(bodyIdx(m.fit)-g.likes.body)/3;
+  const style=m.style===g.likes.style?1:0.3;
+  return body*0.4+style*0.3+(m.groom/100)*0.3;
+}
+const compatMod=()=>Math.round((compat()-0.5)*24);
+function chance(stat,mod){const g=G();return clamp(Math.round(30+g.stats[stat]*1.6+g.rel*0.12+mod+compatMod()),5,95)}
+function addRel(x){
+  const g=G(); if(x>0)x=Math.round(x*(1+g.stats.char/90)*(0.8+compat()*0.4));
+  g.rel=clamp(g.rel+x,0,169); return x;
+}
+function factVal(f){const g=G();return f==='type'?`${BODY[g.likes.body]}, стиль «${MSTYLE[g.likes.style]}»`:f==='secret'?SECRETS.find(s=>s.id===g.secret).t:g[f]}
+function learn(f,src){
+  const g=G(); if(!f||g.known[f])return '';
+  g.known[f]=true; log(`📝 ${src?src+': ':''}${FACTS[f]} — ${factVal(f)}`,'i');
+  return `<p class="center">📝 Ты узнал: <b>${FACTS[f]}</b> — ${factVal(f)}</p>`;
+}
+function newQuote(){
+  const g=G();const t=tier(g.rel);let q=pick(QUOTES[t]);
+  if(t>=2&&Math.random()<.35)q=STYLEQ[g.app.style];
+  else if(t>=1&&Math.random()<.3)q=pick([`Весь день сегодня — ${g.hobby}. Обожаю!`,`Ты когда-нибудь пробовал ${g.hobby}?`,'Мне сегодня так хочется чего-нибудь вкусного...']);
+  S.quote=q;
+}
+function useEnergy(){
+  if(S.energy<=0)return false;
+  if(S.energy===MAX_ENERGY&&!S.resetAt)S.resetAt=Date.now()+DAY_MS;
+  S.energy--;return true;
+}
+function after(){
+  const g=G();
+  if(g.rel<=0){return breakup(false)}
+  checkStage(); newQuote(); save(); renderGame();
+}
+function checkStage(){
+  const g=G(), st=STAGES[g.stage];
+  if(g.stage<5 && st.tasks.every(t=>g.done[t]) && g.rel>=st.need){
+    g.stage++; S.points+=2;
+    log(`Новый этап отношений: «${STAGES[g.stage].name}»! +2 ⭐`,'g');
+    let extra='';
+    if(g.stage===1){const d=DREAMS.find(x=>x.id===g.dream.id);extra=`<p>💭 ${g.name} поделилась своей мечтой: <b>${d.name}</b>. Помоги её исполнить!</p><p>👥 Теперь ты можешь общаться со всеми её друзьями.</p>`;log(`Мечта ${g.name}: ${d.name}`,'g')}
+    setTimeout(()=>modal(`<div class="res">🎉</div><h3 class="center">Новый этап: ${STAGES[g.stage].name}</h3><p class="center">Ваши отношения вышли на новый уровень. +2 ⭐ очка прокачки.</p>${extra}<button class="btn big" onclick="closeModal()">Отлично</button>`),50);
+  }
+}
+
+/* --- Обычные действия --- */
+function actWork(){
+  if(!useEnergy())return;
+  const pay=100+G().stage*25+rnd(0,30); S.money+=pay;
+  log(`Ты поработал: +${pay}$`); after();
+}
+function actDate(){
+  const g=G(); if(S.money<50||!useEnergy())return;
+  S.money-=50; S.interacted=true;
+  if(Math.random()*100<chance('look',10)){const r=addRel(rnd(3,6)+Math.floor(g.stats.look/8));log(`Свидание удалось: +${r}%`,'g')}
+  else{addRel(-3);log('Свидание вышло так себе: −3%','b')}
+  after();
+}
+function actGift(){
+  const g=G(); if(S.money<40||!useEnergy())return;
+  S.money-=40; S.interacted=true;
+  if(Math.random()*100<chance('char',15)){const r=addRel(rnd(2,5));log(`Подарок понравился: +${r}%`,'g')}
+  else{addRel(-1);log('Подарок не впечатлил: −1%','b')}
+  after();
+}
+
+/* --- Диалоги --- */
+function favTopic(field,list,q,lab,ok,bad){
+  const g=G(),fav=g[field];
+  const opts=shuffle([fav,...shuffle(list.filter(x=>x!==fav)).slice(0,3)]).map(x=>({
+    l:lab(x)+(g.known[field]&&x===fav?' ★':''),rel:x===fav?6:-2,learn:field,say:x===fav?ok(x):bad(fav)}));
+  return {q,opts};
+}
+function makeDialog(){
+  const g=G(),T=[],st=APPEAR.style.opts[g.app.style];
+  T.push(()=>favTopic('music',MUSIC,'Что у тебя сейчас в плейлисте?',x=>`Я фанатею от: ${x}`,x=>`Серьёзно?! Я тоже обожаю ${x}! Скинь плейлист!`,f=>`Хм... Не моё. Я больше по ${f}.`));
+  T.push(()=>favTopic('food',FOOD,'Я голодная! Что закажем?',x=>`Давай закажем: ${x}`,()=>'Да! Ты читаешь мои мысли!',f=>`Ну... я бы лучше выбрала: ${f}.`));
+  T.push(()=>favTopic('movie',MOVIES,'Что посмотрим вечером?',x=>`Может, ${x}?`,()=>'Идеально! Я как раз хотела!',f=>`Фу, нет. Я люблю ${f}.`));
+  T.push(()=>favTopic('color',COLORS,'Угадай мой любимый цвет!',x=>cap(x),()=>'Угадал! Какой ты внимательный 💕',f=>`Неа! Мой любимый — ${f}.`));
+  T.push(()=>({q:`Угадай, чем я весь день занималась? Конечно, ${g.hobby}!`,opts:[
+    {l:'Покажешь? Мне правда интересно',rel:5+Math.floor(g.stats.intel/10),say:'Правда?! Сейчас всё покажу!'},
+    {l:'Опять? Сколько можно...',rel:-6,say:'Ну и ладно. Не очень-то и хотелось с тобой делиться.'},
+    {l:'Круто! Давай в следующий раз вместе',rel:4,say:'Ловлю на слове!'},
+    {l:'Угу. А я в игру весь день играл',rel:-2,say:'...Понятно.'}]}));
+  T.push(()=>({q:'Как я тебе сегодня?',opts:[
+    {l:`Этот образ в стиле «${st}» тебе безумно идёт`,rel:5,say:'Ты заметил! Я старалась.'},
+    {l:'Нормально',rel:-4,say:'Нормально?! Я два часа собиралась!'},
+    {l:'Ты прекрасна такая, какая есть',rel:g.secret==='insecure'?10:3,say:g.secret==='insecure'?'Ты... правда так думаешь? Мне это было очень нужно.':'Ой, ну перестань~'},
+    {l:'Ты похудела, что ли?',rel:g.secret==='insecure'?-10:-3,say:g.secret==='insecure'?'...Значит, раньше я была толстой?':'Это вопрос или намёк?'}]}));
+  T.push(()=>({q:'У меня ужасный день...',opts:[
+    {l:'Расскажи, я слушаю',rel:6,say:'Спасибо... Ты один меня понимаешь.'},
+    {l:'Да ладно, у всех так',rel:-5,say:'Вот спасибо за поддержку.'},
+    {l:'Еду к тебе с шоколадкой',cost:15,rel:7,say:'Ты лучший! Жду!'},
+    {l:'Может, ты сама виновата?',rel:-10,say:'Серьёзно?! Не звони мне сегодня.'}]}));
+  T.push(()=>({q:'А кто тебе там всё время пишет?',opts:[
+    {l:'Смотри сама, мне нечего скрывать',rel:4,say:'Ладно... прости, что накрутила себя.'},
+    {l:'Не твоё дело',rel:-8,say:'Ах вот как?!'},
+    {l:'Ревнуешь? Это мило',rel:g.stats.char>=8?3:-4,say:g.stats.char>=8?'Хи-хи, немножко~':'Я не шучу вообще-то.'}]}));
+  if(!g.known.type) T.push(()=>({q:'Слушай... а ты знаешь, какие парни мне вообще нравятся?',opts:[
+    {l:'Расскажи, мне интересно',rel:3,learn:'type',say:`Мне нравятся ${BODY[g.likes.body]} парни, в стиле «${MSTYLE[g.likes.style]}».`},
+    {l:'Такие, как я, конечно 😎',rel:compat()>0.6?4:-2,learn:'type',say:compat()>0.6?'Хах, вообще-то да!':`Ну-у... вообще мне нравятся ${BODY[g.likes.body]}, в стиле «${MSTYLE[g.likes.style]}».`},
+    {l:'Мне всё равно',rel:-3,say:'Эх. Ну ладно.'}]}));
+  if(g.stage>=1&&!g.dream.done){const d=DREAMS.find(x=>x.id===g.dream.id);T.push(()=>({q:`Знаешь, я правда мечтаю: ${d.name.toLowerCase()}...`,opts:[
+    {l:'Я помогу тебе это осуществить!',rel:6,say:'Правда? Ты самый лучший!'},
+    {l:'Звучит дорого',rel:-3,say:'Ну да... мечтать не вредно.'},
+    {l:'Это нереально',rel:-8,say:'Спасибо, что веришь в меня.'}]}))}
+  const fi=rnd(0,g.friends.length-1),f=g.friends[fi];
+  T.push(()=>({q:`${f.name} (${f.role.toLowerCase()}) опять попала в какую-то драму...`,opts:[
+    {l:`Бедная ${f.name}. Может, ей помочь?`,rel:4,fr:[fi,6],say:'Ты такой заботливый. Я ей передам!'},
+    {l:'Твои друзья вечно в драмах',rel:-5,fr:[fi,-12],say:`Не говори так про ${f.name}! Я ей всё расскажу.`},
+    {l:'Угу.',rel:-1,say:'Ты меня вообще слушаешь?'}]}));
+  if(g.known.secret&&!g.secretUsed&&Math.random()<.5){const s=SECRETS.find(x=>x.id===g.secret);
+    return {q:'Ты сегодня какая-то задумчивая...',opts:[{l:s.talk,rel:12,secret:1,say:s.ok},{l:'Ладно, не буду лезть',rel:1,say:'Спасибо... Может, потом расскажу.'}]}}
+  return pick(T)();
+}
+function actTalk(){
+  if(!useEnergy())return; S.interacted=true;
+  const d=makeDialog(); CUR={kind:'dialog',opts:d.opts}; save(); renderGame();
+  modal(`<div class="say"><span class="who">${G().name}:</span><span>«${d.q}»</span></div>
+    <div class="opts">${d.opts.map((o,i)=>`<button class="opt" ${S.money<(o.cost||0)?'disabled':''} onclick="answer(${i})"><span>${o.l}</span>${o.cost?`<small>${o.cost}$</small>`:''}</button>`).join('')}</div>`);
+}
+function answer(i){
+  const g=G(),o=CUR.opts[i]; if(S.money<(o.cost||0))return;
+  S.money-=o.cost||0;
+  const r=addRel(o.rel); let extra=learn(o.learn,'Из разговора');
+  if(o.fr){const f=g.friends[o.fr[0]];f.att=clamp(f.att+o.fr[1],0,100);extra+=`<p class="center">${f.name}: отношение ${o.fr[1]>0?'+':''}${o.fr[1]}</p>`}
+  if(o.secret)g.secretUsed=true;
+  log(`💬 «${o.l}» → ${r>0?'+':''}${r}%`,r>0?'g':r<0?'b':'n');
+  modal(`<div class="say"><span class="who">Ты:</span><span>«${o.l.replace(' ★','')}»</span></div>
+    <div class="say"><span class="who">${g.name}:</span><span>«${o.say}»</span></div>
+    <p class="center">Отношения: ${dl(r)}</p>${extra}<button class="btn big" onclick="closeModal()">Дальше</button>`);
+  after();
+}
+
+/* --- Уход за собой --- */
+function openSelf(){
+  const m=S.me, noE=S.energy<=0;
+  const it=(fn,ic,t,sub,dis)=>`<button class="opt" ${dis?'disabled':''} onclick="${fn}"><span>${ic} ${t}</span><small>${sub}</small></button>`;
+  modal(`<h3>🪞 Уход за собой</h3>
+    <p>Телосложение: <b>${BODY[bodyIdx(m.fit)]}</b> (${m.fit}/100) · Стиль: <b>${MSTYLE[m.style]}</b> · Ухоженность: <b>${m.groom}%</b></p>
+    <div class="opts">
+      ${it("selfAct('gym')",'🏋️','Спортзал','1⚡ · 20$ · мышцы +7',noE||S.money<20||m.fit>=100)}
+      ${it("selfAct('cardio')",'🏃','Бег и диета','1⚡ · бесплатно · стройнее −7',noE||m.fit<=0)}
+      ${it("selfAct('barber')",'💈','Барбершоп','1⚡ · 60$ · ухоженность +35',noE||S.money<60)}
+      ${it("selfAct('skin')",'🧴','Уход за кожей и парфюм','1⚡ · 30$ · ухоженность +15',noE||S.money<30)}
+    </div>
+    <div class="lbl">👕 Сменить гардероб — 200$, 1⚡</div>
+    <div class="chips">${Object.entries(MSTYLE).map(([k,n])=>`<span class="chip ${m.style===k?'on':''}" onclick="${m.style===k||noE||S.money<200?'':`selfStyle('${k}')`}">${n}</span>`).join('')}</div>
+    <p><small>Ухоженность падает на 4% каждый день. ${G().known.type?`Ей нравятся: <b>${BODY[G().likes.body]}</b>, стиль <b>${MSTYLE[G().likes.style]}</b>.`:'Какие парни ей нравятся — узнай в разговоре с ней или у её друзей.'}</small></p>
+    <button class="btn ghost" onclick="closeModal()">Закрыть</button>`);
+}
+function selfAct(k){
+  const m=S.me; const cost={gym:20,cardio:0,barber:60,skin:30}[k];
+  if(S.money<cost||!useEnergy())return; S.money-=cost;
+  if(k==='gym'){m.fit=Math.min(100,m.fit+7);log(`🏋️ Спортзал: телосложение ${m.fit}/100 (${BODY[bodyIdx(m.fit)]})`)}
+  if(k==='cardio'){m.fit=Math.max(0,m.fit-7);log(`🏃 Бег и диета: телосложение ${m.fit}/100 (${BODY[bodyIdx(m.fit)]})`)}
+  if(k==='barber'){m.groom=Math.min(100,m.groom+35);log(`💈 Барбершоп: ухоженность ${m.groom}%`)}
+  if(k==='skin'){m.groom=Math.min(100,m.groom+15);log(`🧴 Уход: ухоженность ${m.groom}%`)}
+  save();renderGame();openSelf();
+}
+function selfStyle(k){
+  if(S.money<200||!useEnergy())return; S.money-=200; S.me.style=k;
+  log(`👕 Новый гардероб: ${MSTYLE[k]}`); save();renderGame();openSelf();
+}
+
+/* --- Друзья девушки --- */
+function friendsAvail(){const g=G();return g.stage>=1?g.friends:g.friends.filter(f=>f.role==='Лучшая подруга')}
+function openFriends(){
+  const g=G(),noE=S.energy<=0;
+  modal(`<h3>👥 Друзья ${g.name}</h3>
+    ${g.stage<1?'<p><small>Пока ты знаком только с её лучшей подругой. Остальные — после этапа «Знакомство».</small></p>':''}
+    ${friendsAvail().map(f=>{const i=g.friends.indexOf(f);return `<div class="panel" style="margin:10px 0;padding:12px">
+      <div class="row" style="justify-content:space-between"><b>${f.name}</b><small>${f.role} · ${PERS[f.pers].n}</small></div>
+      <small>${PERS[f.pers].d}</small>
+      <div class="relrow"><span>Отношение к тебе</span><span>${f.att}/100</span></div><div class="bar g"><i style="width:${f.att}%"></i></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm ghost" ${noE?'disabled':''} onclick="friendAct(${i},'chat')">💬 Поболтать</button>
+        <button class="btn sm ghost" ${noE?'disabled':''} onclick="friendAct(${i},'ask')">❓ Расспросить о ней</button>
+        <button class="btn sm ghost" ${noE||S.money<40?'disabled':''} onclick="friendAct(${i},'gift')">🎁 Угостить (40$)</button>
+        <button class="btn sm" ${noE||f.att<60||g.known.secret?'disabled':''} onclick="friendAct(${i},'secret')" title="Нужно отношение 60+">🤫 Узнать секрет</button>
+      </div></div>`}).join('')}
+    <button class="btn ghost" onclick="closeModal()">Закрыть</button>`);
+}
+function friendAct(i,k){
+  const g=G(),f=g.friends[i],P=PERS[f.pers];
+  if(k==='gift'&&S.money<40)return;
+  if(!useEnergy())return;
+  let res='';
+  if(k==='chat'){
+    if(Math.random()*100<clamp(45+g.stats.social+compatMod()*2,10,95)){const d=rnd(6,12);f.att=clamp(f.att+d,0,100);res=`Вы отлично поболтали. ${f.name}: +${d}`}
+    else{f.att=clamp(f.att-3,0,100);res=`Разговор не клеился. ${f.name}: −3`}
+  }
+  if(k==='gift'){S.money-=40;f.att=clamp(f.att+15,0,100);res=`Ты угостил ${f.name} кофе с десертом. +15`}
+  if(k==='ask'){
+    const unknown=['music','food','movie','color','type'].filter(x=>!g.known[x]);
+    if(!unknown.length)res=`«Да ты уже знаешь о ней больше, чем я!» — смеётся ${f.name}.`;
+    else if(Math.random()*100<clamp(f.att+P.info+10,5,95)){const x=pick(unknown);res=`${f.name} рассказала кое-что интересное.`+learn(x,`От ${f.name}`)}
+    else{f.att=clamp(f.att-4,0,100);res=`«А тебе зачем? Ты что, шпион?» — ${f.name} насторожилась. −4`}
+  }
+  if(k==='secret'){
+    if(Math.random()*100<clamp(f.att-20+P.info,5,90)){res=`${f.name} понизила голос: «Только я тебе ничего не говорила...»`+learn('secret',`Секрет от ${f.name}`)}
+    else{f.att=clamp(f.att-10,0,100);res=`«Я не буду сдавать подругу!» ${f.name}: −10`;
+      if(Math.random()<.4){addRel(-8);res+=`<br>Хуже того — ${f.name} рассказала ${g.name}, что ты выпытывал её секреты. Отношения −8%`;log(`${f.name} рассказала ${g.name} о твоих расспросах: −8%`,'b')}}
+  }
+  log(`👥 ${f.name}: ${res.replace(/<[^>]+>/g,' ')}`,'n');
+  save(); if(g.rel<=0)return breakup(false);
+  renderGame(); openFriends();
+  const ov=document.querySelector('#ov .modal'); if(ov)ov.insertAdjacentHTML('afterbegin',`<div class="panel" style="margin-bottom:10px;border-color:var(--pink)">${res}</div>`);
+}
+
+/* --- Задания этапа --- */
+function openTask(id){
+  const t=TASKS[id],g=G();
+  const opts=typeof t.opts==='function'?t.opts(g):t.opts; CUR={kind:'task',id,opts};
+  modal(`<h3>${t.title}</h3><p>${t.text(g)}</p><small>Влияет: ${STATNAME[t.stat]}, уровень отношений и твоя совместимость с её типажом</small>
+    <div class="opts">${opts.map((o,i)=>{const c=chance(t.stat,val(o.mod)||0);const cost=o.cost||0;
+      return `<button class="opt" ${S.money<cost?'disabled':''} onclick="doTask(${i})"><span>${val(o.l)}</span><small>${cost?cost+'$ · ':''}шанс ${c}%</small></button>`}).join('')}</div>
+    <button class="btn ghost" onclick="closeModal()">Отмена</button>`);
+}
+function doTask(i){
+  const id=CUR.id,t=TASKS[id],o=CUR.opts[i],g=G(),cost=o.cost||0;
+  if(S.money<cost||S.tasksToday>=TASKS_PER_DAY||!useEnergy())return;
+  S.money-=cost; S.interacted=true; S.tasksToday++;
+  const ok=Math.random()*100<chance(t.stat,val(o.mod)||0);
+  const lr=learn(o.learn,t.title);
+  if(ok){
+    g.done[id]=true;
+    if(id==='wedding'){addRel(t.win.rel);return win()}
+    const r=addRel(Math.round(t.win.rel*0.7)); S.points+=t.win.pts;
+    if(t.win.friends)g.friends.forEach(f=>f.att=clamp(f.att+t.win.friends,0,100));
+    log(`✔ ${t.title}: +${r}%, +${t.win.pts} ⭐`,'g');
+    modal(`<div class="res">💖</div><h3 class="center">Успех!</h3><p class="center">${t.ok}</p><p class="center">${dl(r)} · +${t.win.pts} ⭐</p>${lr}<button class="btn big" onclick="closeModal()">Дальше</button>`);
+  }else{
+    addRel(t.lose.rel);
+    if(t.lose.friends)g.friends.forEach(f=>f.att=clamp(f.att+t.lose.friends,0,100));
+    log(`✘ ${t.title}: ${t.lose.rel}%`,'b');
+    modal(`<div class="res">💔</div><h3 class="center">Не получилось</h3><p class="center">${t.bad}</p><p class="center">${dl(t.lose.rel)}. Можно попробовать снова.</p>${lr}<button class="btn big" onclick="closeModal()">Ох...</button>`);
+  }
+  after();
+}
+
+/* --- Особое задание --- */
+function openSpecial(){
+  const sp=SPECIALS[S.special.i];
+  modal(`<h3>⭐ ${sp.t}</h3><p>${sp.d}</p><small>Награда: 🪄 очко изменения. Влияет: ${STATNAME[sp.stat]}</small>
+    <div class="opts">${sp.opts.map((o,i)=>{const cost=o.cost||0;return `<button class="opt" ${S.money<cost?'disabled':''} onclick="doSpecial(${i})"><span>${o.l}</span><small>${cost?cost+'$ · ':''}шанс ${chance(sp.stat,o.mod)}%</small></button>`}).join('')}</div>
+    <button class="btn ghost" onclick="closeModal()">Позже</button>`);
+}
+function doSpecial(i){
+  const sp=SPECIALS[S.special.i],o=sp.opts[i],cost=o.cost||0;
+  if(S.money<cost||!useEnergy())return;
+  S.money-=cost;S.interacted=true;S.special=null;
+  if(Math.random()*100<chance(sp.stat,o.mod)){
+    S.tokens++;const r=addRel(6);log(`⭐ ${sp.t}: получено 🪄 очко изменения, +${r}%`,'g');
+    modal(`<div class="res">🪄</div><h3 class="center">Особое задание выполнено!</h3><p class="center">Ты получил очко изменения и ${dl(r)} отношений.</p><button class="btn big" onclick="closeModal()">Супер</button>`);
+  }else{
+    addRel(-3);log(`⭐ ${sp.t}: провал, −3%`,'b');
+    modal(`<div class="res">😕</div><h3 class="center">Не вышло</h3><p class="center">Она оценила попытку, но... ${dl(-3)}</p><button class="btn big" onclick="closeModal()">Ладно</button>`);
+  }
+  after();
+}
+
+/* --- Мечта --- */
+function dream(){return DREAMS.find(d=>d.id===G().dream.id)}
+const dreamChance=s=>clamp(Math.round(40+G().stats[s.stat]*1.6+G().rel*0.15+compatMod()),5,95);
+function openDream(){
+  const g=G(),d=dream(),s=d.steps[g.dream.step];
+  modal(`<h3>💭 Мечта: ${d.name}</h3><p>Шаг ${g.dream.step+1} из 3: <b>${s.t}</b></p>
+    <small>Влияет: ${STATNAME[s.stat]}. Деньги списываются только при успехе.</small>
+    <div class="opts"><button class="opt" ${S.money<s.cost?'disabled':''} onclick="doDream()"><span>Сделать</span><small>${s.cost?s.cost+'$ · ':''}шанс ${dreamChance(s)}%</small></button></div>
+    <button class="btn ghost" onclick="closeModal()">Отмена</button>`);
+}
+function doDream(){
+  const g=G(),d=dream(),s=d.steps[g.dream.step];
+  if(S.money<s.cost||!useEnergy())return;
+  S.interacted=true;
+  if(Math.random()*100<dreamChance(s)){
+    S.money-=s.cost; g.dream.step++;
+    if(g.dream.step>=3){g.dream.done=true;const r=addRel(25);S.points+=3;
+      log(`🌟 Мечта «${d.name}» исполнена! +${r}%, +3 ⭐`,'g');
+      modal(`<div class="res">🌟</div><h3 class="center">Мечта исполнена!</h3><p class="center">«${d.name}» — она не верит своему счастью.<br>${dl(r)}, +3 ⭐</p><button class="btn big" onclick="closeModal()">💕</button>`);
+    }else{const r=addRel(5);log(`💭 Шаг мечты «${s.t}» выполнен: +${r}%`,'g');closeModal()}
+  }else{addRel(-2);log(`💭 Шаг «${s.t}» не удался: −2%`,'b');closeModal()}
+  after();
+}
+
+/* --- Изменение внешности --- */
+let CH={attr:'hair',v:null};
+function changeChance(){const g=G();return clamp(Math.round(5+g.rel*0.5+g.stats.look*0.3),5,95)}
+function openChange(){
+  const g=G(); if(!CH.v||g.app[CH.attr]===CH.v)CH.v=null;
+  modal(`<h3>🪄 Попросить изменение</h3><p>Шанс, что ${g.name} согласится, зависит от уровня отношений (${g.rel}%).</p>
+    <div class="lbl">Что изменить</div><div class="chips">${CHANGEABLE.map(k=>`<span class="chip ${CH.attr===k?'on':''}" onclick="CH.attr='${k}';CH.v=null;openChange()">${APPEAR[k].name}</span>`).join('')}</div>
+    <div class="lbl" style="margin-top:10px">Сейчас: <b>${APPEAR[CH.attr].opts[g.app[CH.attr]]}</b>. Хочу:</div>
+    <div class="chips">${Object.entries(APPEAR[CH.attr].opts).filter(([v])=>v!==g.app[CH.attr]).map(([v,n])=>`<span class="chip ${CH.v===v?'on':''}" onclick="CH.v='${v}';openChange()">${n}${S.prefs[CH.attr]===v?' ★':''}</span>`).join('')}</div>
+    <p>Шанс: <b>${changeChance()}%</b> · Тратится 1 🪄 (есть ${S.tokens})</p>
+    <div class="row"><button class="btn" ${!CH.v||S.tokens<1?'disabled':''} onclick="doChange()">Попросить</button><button class="btn ghost" onclick="closeModal()">Отмена</button></div>`);
+}
+function doChange(){
+  const g=G(); if(S.tokens<1||!CH.v)return;
+  S.tokens--;
+  const from=APPEAR[CH.attr].opts[g.app[CH.attr]],to=APPEAR[CH.attr].opts[CH.v];
+  if(Math.random()*100<changeChance()){
+    g.app[CH.attr]=CH.v; log(`🪄 ${g.name} согласилась: ${APPEAR[CH.attr].name} — «${to}»`,'g');
+    modal(`<div class="center">${avatar(g.app,g.rel,130)}</div><h3 class="center">Она согласилась!</h3><p class="center">${APPEAR[CH.attr].name}: ${from} → <b>${to}</b></p><button class="btn big" onclick="closeModal()">💕</button>`);
+  }else{
+    addRel(-2); log(`🪄 ${g.name} отказалась менять «${from}»: −2%`,'b');
+    modal(`<div class="res">🙅‍♀️</div><h3 class="center">Она отказалась</h3><p class="center">«Мне и так нравится!» ${dl(-2)}</p><button class="btn big" onclick="closeModal()">Понятно</button>`);
+  }
+  after();
+}
+
+function statUp(id){const g=G();if(S.points<1||g.stats[id]>=30)return;g.stats[id]++;S.points--;save();renderGame()}
+
+/* --- Новый день (через 24 часа после первой потраченной энергии) --- */
+function tick(){
+  if(!S||S.phase!=='game')return;
+  if(S.resetAt&&Date.now()>=S.resetAt){newDay();return}
+  const el=document.getElementById('timer');
+  if(el)el.textContent=S.resetAt?`⏳ Энергия восстановится через ${hms(S.resetAt-Date.now())}`:'⚡ Таймер запустится, когда потратишь первую энергию';
+}
+setInterval(tick,1000);
+function skipWait(){if(S){S.resetAt=Date.now();tick()}}
+function newDay(){
+  const g=G();
+  if(!S.interacted){addRel(-5);log(`${g.name} весь день ждала от тебя внимания: −5%`,'b')}
+  else if(g.rel>60){addRel(-1)}
+  S.me.groom=Math.max(0,S.me.groom-4);
+  g.friends.forEach(f=>{
+    if(f.att>=70&&Math.random()<.2){const r=addRel(3);log(`👥 ${f.name} хвалила тебя при ${g.name}: +${r}%`,'g')}
+    if(f.att<=20&&Math.random()<.25){addRel(PERS[f.pers].n==='Завистница'?-6:-3);log(`👥 ${f.name} настраивает ${g.name} против тебя`,'b')}
+  });
+  S.day++; S.energy=MAX_ENERGY; S.resetAt=null; S.interacted=false; S.tasksToday=0;
+  log(`☀️ Наступил день ${S.day}. Энергия восстановлена.`,'n');
+  if(S.special){S.special.left--;if(S.special.left<=0){log(`Особое задание «${SPECIALS[S.special.i].t}» упущено`,'b');S.special=null}}
+  if(!S.special&&S.day>2&&Math.random()<.35){S.special={i:rnd(0,SPECIALS.length-1),left:2};log(`⭐ Появилось особое задание: ${SPECIALS[S.special.i].t}`,'g')}
+  if(g.rel<=0)return breakup(false);
+  newQuote();save();renderGame();
+  if(Math.random()<.45)randomEvent();
+}
+function randomEvent(){
+  const g=G();
+  const badP=clamp(0.55-g.stats.char*0.015-g.rel*0.0015,0.07,0.6);
+  if(Math.random()<badP){
+    const e=pick(BAD_EVENTS); if(e.money)S.money=Math.max(0,S.money+e.money);
+    const talk=clamp(Math.round(40+g.stats.intel*1.2+g.stats.char*1.2),5,95);
+    save();renderGame();
+    modal(`<div class="res">😤</div><h3 class="center">${e.t}</h3><p class="center">${e.d(g)}${e.money?`<br><b>${e.money}$</b>`:''}</p>
+      <div class="opts">
+        <button class="opt" onclick="badChoice('forgive')"><span>Простить</span><small>−2%</small></button>
+        <button class="opt" onclick="badChoice('talk')"><span>Спокойно поговорить</span><small>шанс ${talk}%</small></button>
+        <button class="opt" onclick="badChoice('fight')"><span>Устроить скандал</span><small>−10%, но она может сделать выводы</small></button>
+        <button class="opt" onclick="badChoice('leave')"><span style="color:var(--red)">Предложить расстаться</span><small>конец отношений</small></button>
+      </div>`);
+  }else{
+    const pool=GOOD_EVENTS.filter(e=>g.stats[e.stat]>=4); const e=pool.length?pick(pool):pick(GOOD_EVENTS);
+    const r=addRel(e.rel); if(e.money)S.money+=e.money;
+    log(`😊 ${e.t}: +${r}%${e.money?`, +${e.money}$`:''}`,'g'); save();renderGame();
+    modal(`<div class="res">🥰</div><h3 class="center">${e.t}</h3><p class="center">${e.d(g)}</p><p class="center">${dl(r)}${e.money?` · +${e.money}$`:''}</p><button class="btn big" onclick="closeModal()">Приятно!</button>`);
+  }
+}
+function badChoice(c){
+  const g=G();
+  if(c==='leave'){closeModal();return breakup(true)}
+  if(c==='forgive'){addRel(-2);log('Ты простил её: −2%','n')}
+  if(c==='talk'){
+    const ch=clamp(Math.round(40+g.stats.intel*1.2+g.stats.char*1.2),5,95);
+    if(Math.random()*100<ch){const r=addRel(4);let t=`Вы поговорили и разобрались: +${r}%`;if(Math.random()<.3&&g.stats.char<30){g.stats.char++;t+=', её 💗 Характер +1'}log(t,'g')}
+    else{addRel(-6);log('Разговор перерос в ссору: −6%','b')}
+  }
+  if(c==='fight'){addRel(-10);let t='Скандал: −10%';if(Math.random()<.35&&g.stats.char<30){g.stats.char++;t+='. Но она задумалась — 💗 Характер +1'}log(t,'b')}
+  closeModal();after();
+}
+
+/* --- Расставание --- */
+function askBreakup(){
+  modal(`<h3>Расстаться с ${G().name}?</h3><p>Отношения закончатся, придётся искать новую девушку. Деньги, очки и твоя форма останутся.</p>
+    <div class="row"><button class="btn danger" onclick="closeModal();breakup(true)">Да, расстаться</button><button class="btn ghost" onclick="closeModal()">Передумал</button></div>`);
+}
+function breakup(voluntary){
+  const g=G();S.breakups++;S.phase='newgirl';
+  S.lastBreak={name:g.name,days:S.day-g.since,voluntary,stage:STAGES[g.stage].name};
+  log(voluntary?`Ты расстался с ${g.name}.`:`${g.name} ушла от тебя.`,'b');
+  save();screenNewGirl();
+}
+function screenNewGirl(){
+  closeModal();
+  const b=S.lastBreak||{};
+  app.innerHTML=`<div class="menu">
+    <div class="res">💔</div>
+    <h2>${b.voluntary?`Вы с ${b.name} расстались`:`${b.name} ушла от тебя`}</h2>
+    <p class="sub">Вместе: ${b.days} дн. · Этап: ${b.stage} · Расставаний всего: ${S.breakups}</p>
+    <div class="modes">
+      <div class="mode active" style="grid-column:auto" onclick="freeGirl()"><b>🎲 Случайное знакомство</b><span>Бесплатно. Случайный типаж, возраст, внешность и характер.</span></div>
+      <div class="mode active" style="grid-column:auto;${S.money<300?'opacity:.4;pointer-events:none':''}" onclick="initSetup(true);screenSetup()"><b>💼 Брачное агентство — 300$</b><span>Снова 10 очков и гарантированная внешность по твоим предпочтениям. У тебя ${S.money}$.</span></div>
+    </div>
+    <button class="btn ghost" onclick="store.removeItem(SAVE);S=null;startCareer()">Начать всё с нуля</button>
+  </div>`;
+}
+function freeGirl(){startWithGirl(makeGirl(randomStats(),S.prefs,false))}
+
+/* --- Победа --- */
+function finalScore(){
+  const g=G(),m=matchInfo().pct,avg=Object.values(g.stats).reduce((a,b)=>a+b,0)/150;
+  return {m,avg,total:Math.round(m*30+avg*25+(g.rel/169)*30+(g.dream.done?15:0))};
+}
+function win(){S.phase='win';log(`💍 Свадьба с ${G().name}!`,'g');save();closeModal();screenWin()}
+function screenWin(){
+  const g=G(),f=finalScore();
+  const title=f.total>=90?'Идеальная пара 💍✨':f.total>=70?'Счастливый брак 💞':f.total>=50?'Хорошая семья 🏡':'Брак по привычке 🙃';
+  app.innerHTML=`<div class="menu">
+    ${avatar(g.app,169,180)}
+    <h1>💍 Свадьба с ${g.name}!</h1>
+    <div class="score">${f.total}/100</div><h2>${title}</h2>
+    <div class="panel" style="text-align:left;margin:20px 0">
+      <p>👗 Совпадение с идеалом: <b>${Math.round(f.m*100)}%</b> (×30)</p>
+      <p>📊 Развитие характеристик: <b>${Math.round(f.avg*100)}%</b> (×25)</p>
+      <p>💖 Отношения: <b>${g.rel}%</b> из 169 (×30)</p>
+      <p>🌟 Мечта «${dream().name}»: <b>${g.dream.done?'исполнена':'не исполнена'}</b> (+15)</p>
+      <p>📝 Ты узнал о ней: ${Object.keys(g.known).length}/${Object.keys(FACTS).length} фактов</p>
+      <p>📅 Дней в игре: ${S.day} · Расставаний: ${S.breakups} · Девушек: ${S.girls}</p>
+    </div>
+    <button class="btn" onclick="store.removeItem(SAVE);S=null;screenMenu()">В главное меню</button>
+  </div>`;
+}
+
+/* ================== ЭКРАН ИГРЫ ================== */
+function renderGame(){
+  const g=G(), st=STAGES[g.stage], t=tier(g.rel), mi=matchInfo(), d=dream(), noE=S.energy<=0, m=S.me;
+  const taskLimit=S.tasksToday>=TASKS_PER_DAY;
+  const taskBtn=id=>{const tk=TASKS[id];const done=g.done[id];const lockR=tk.minRel&&g.rel<tk.minRel;const lockQ=tk.req&&!g.done[tk.req];
+    return `<button class="task ${done?'done':''}" ${done||lockR||lockQ||noE||taskLimit?'disabled':''} onclick="openTask('${id}')">
+      <b>${done?'✅ ':''}${tk.title}</b><small>${done?'Выполнено':lockQ?'Сначала: '+TASKS[tk.req].title:lockR?`🔒 Нужно ${tk.minRel}% отношений`:taskLimit?`⏳ Лимит ${TASKS_PER_DAY} задания в день`:STATNAME[tk.stat]}</small></button>`};
+  const pf=(label,f)=>`<span>${label}</span>${g.known[f]?`<span>${cap(factVal(f))}</span>`:'<span class="unk">??? — узнай у неё или друзей</span>'}`;
+  const c=Math.round(compat()*100);
+  app.innerHTML=`
+  <header>
+    <div class="logo">💘 Идеальная девушка</div>
+    <div class="hud">
+      <span>📅 День ${S.day}</span><span>💰 ${S.money}$</span>
+      <span title="Энергия">⚡ ${S.energy}/${MAX_ENERGY}</span>
+      <span title="Очки прокачки">⭐ ${S.points}</span><span title="Очки изменения">🪄 ${S.tokens}</span>
+    </div>
+    <button class="btn ghost sm" onclick="toMenu()">Меню</button>
+  </header>
+  <main>
+    <section class="panel girl">
+      <div class="top">${avatar(g.app,g.rel,120)}
+        <div><div class="name">${g.name}, ${g.age}</div><small>${ETHNIC[g.app.ethnic].n} · ${APPEAR.style.opts[g.app.style]}</small><br><small>Вместе ${S.day-g.since+1} дн.</small></div></div>
+      <div class="bubble">«${S.quote}»</div>
+      <div class="relrow"><b>💖 Отношения</b><span>${g.rel}% · ${TIERS[t]}</span></div>
+      <div class="bar"><i style="width:${g.rel/169*100}%"></i></div>
+      <div class="sect"><h4>Анкета · известно ${Object.keys(g.known).length}/${Object.keys(FACTS).length}</h4>
+        <div class="prof">
+          <span>Возраст</span><span>${g.age} лет</span>
+          <span>Типаж</span><span>${ETHNIC[g.app.ethnic].n}</span>
+          <span>Хобби</span><span>${cap(g.hobby)}</span>
+          ${pf('Музыка','music')}${pf('Еда','food')}${pf('Кино','movie')}${pf('Цвет','color')}
+          ${pf('Ей нравятся','type')}${pf('Секрет','secret')}
+        </div></div>
+      <div class="sect"><h4>Внешность · идеал ${mi.ok}/${mi.tot}</h4><div class="tags">
+        ${S.prefs.age&&S.prefs.age!=='any'?`<span class="tag ${inAge(g,S.prefs.age)?'ok':'no'}" title="Хочешь: ${AGES[S.prefs.age].n}">${g.age} лет</span>`:''}
+        ${Object.keys(APPEAR).map(k=>{const p=S.prefs[k];const cls=p==='any'?'':g.app[k]===p?'ok':'no';
+          return `<span class="tag ${cls}" title="${APPEAR[k].name}${p!=='any'?' · хочешь: '+APPEAR[k].opts[p]:''}">${APPEAR[k].opts[g.app[k]]}</span>`}).join('')}
+      </div></div>
+      <div class="sect"><h4>Характеристики ${S.points?`<span class="pill">⭐ ${S.points} очк.</span>`:''}</h4>
+        ${STATS.map(s=>`<div class="stat"><span>${s.icon} ${s.name}</span><b>${g.stats[s.id]}/30</b>
+          ${S.points&&g.stats[s.id]<30?`<button class="plus" onclick="statUp('${s.id}')">+</button>`:'<span></span>'}
+          <div class="bar s"><i style="width:${g.stats[s.id]/30*100}%"></i></div></div>`).join('')}
+      </div>
+      <div class="sect"><h4>Мечта</h4>
+        ${g.stage<1?'<small>💭 Она пока не рассказала о своей мечте. Узнаешь на этапе «Свидания».</small>'
+          :`<div>💭 <b>${d.name}</b> ${g.dream.done?'— 🌟 исполнена!':`— шаг ${g.dream.step}/3`}</div>`}
+      </div>
+      <div class="sect"><button class="btn danger sm" onclick="askBreakup()">Предложить расстаться</button></div>
+    </section>
+
+    <div class="col">
+      <section class="panel">
+        <div class="row" style="justify-content:space-between"><h3>Этап: ${st.name}</h3>
+          <span class="pill">${g.stage<5?`Для перехода: все задания + ${st.need}% отношений`:'Финал!'}</span></div>
+        <div class="stages">${STAGES.map((s,i)=>`<div class="${i<g.stage?'done':i===g.stage?'cur':''}" title="${s.name}"></div>`).join('')}</div>
+        <div class="tasks">${st.tasks.map(taskBtn).join('')}</div>
+      </section>
+
+      ${S.special?`<section class="panel special"><div class="row" style="justify-content:space-between">
+        <div><h3>⭐ Особое задание: ${SPECIALS[S.special.i].t}</h3><small>${SPECIALS[S.special.i].d} · Осталось дней: ${S.special.left} · Награда: 🪄</small></div>
+        <button class="btn" ${noE?'disabled':''} onclick="openSpecial()">Выполнить</button></div></section>`:''}
+
+      <section class="panel"><h3>Действия <small>(тратят ⚡)</small></h3>
+        <div class="actions">
+          <button class="act" ${noE?'disabled':''} onclick="actTalk()"><div class="ic">💬</div><b>Поговорить</b><small>диалог с выбором ответа</small></button>
+          <button class="act" ${noE||S.money<50?'disabled':''} onclick="actDate()"><div class="ic">🌹</div><b>Свидание</b><small>50$ · ${STATNAME.look}</small></button>
+          <button class="act" ${noE||S.money<40?'disabled':''} onclick="actGift()"><div class="ic">🎁</div><b>Подарок</b><small>40$ · ${STATNAME.char}</small></button>
+          <button class="act" ${noE?'disabled':''} onclick="actWork()"><div class="ic">💼</div><b>Работать</b><small>+${100+g.stage*25}–${130+g.stage*25}$</small></button>
+          <button class="act" onclick="openSelf()"><div class="ic">🪞</div><b>Уход за собой</b><small>спортзал, стиль, барбер</small></button>
+          <button class="act" onclick="openFriends()"><div class="ic">👥</div><b>Её друзья</b><small>инфа и секреты</small></button>
+          ${g.stage>=1&&!g.dream.done?`<button class="act" ${noE?'disabled':''} onclick="openDream()"><div class="ic">💭</div><b>Помочь с мечтой</b><small>${d.steps[g.dream.step].t}</small></button>`:''}
+          <button class="act" ${S.tokens<1?'disabled':''} onclick="openChange()"><div class="ic">🪄</div><b>Изменение</b><small>шанс ${changeChance()}% · без ⚡</small></button>
+        </div>
+        <div class="timer"><span id="timer"></span>${location.hash==='#dev'?'<button class="btn sm ghost" onclick="skipWait()">⏩ Пропустить ожидание</button>':''}</div>
+      </section>
+
+      <div class="two">
+        <section class="panel"><h3>🧍 Ты</h3>
+          <div class="relrow"><span>Телосложение: <b>${BODY[bodyIdx(m.fit)]}</b></span><span>${m.fit}/100</span></div><div class="bar e"><i style="width:${m.fit}%"></i></div>
+          <div class="relrow" style="margin-top:8px"><span>Ухоженность</span><span>${m.groom}%</span></div><div class="bar g"><i style="width:${m.groom}%"></i></div>
+          <p style="margin:10px 0 4px">Стиль: <b>${MSTYLE[m.style]}</b></p>
+          <div class="relrow"><span>Совместимость с её вкусом</span><b>${g.known.type?c+'%':'?'}</b></div>
+          <small>${g.known.type?`Ей нравятся ${BODY[g.likes.body]}, стиль «${MSTYLE[g.likes.style]}». Совместимость влияет на все шансы и рост отношений.`:'Узнай, какие парни ей нравятся, чтобы подстроиться.'}</small>
+        </section>
+        <section class="panel"><h3>👥 Её друзья</h3>
+          ${g.friends.map(f=>{const av=friendsAvail().includes(f);return `<div class="friend"><span><b>${av?f.name:'???'}</b><br><small>${f.role}${av?' · '+PERS[f.pers].n:''}</small></span>
+            ${av?`<div class="bar g"><i style="width:${f.att}%"></i></div>`:'<small>после 1 этапа</small>'}</div>`}).join('')}
+        </section>
+      </div>
+
+      <section class="panel"><h3>Журнал</h3>
+        <div class="log">${S.log.map(l=>`<div class="${l.cls}">День ${l.d}: ${l.text}</div>`).join('')}</div>
+      </section>
+    </div>
+  </main>`;
+  tick();
+}
+
+screenMenu();
+</script>
+</body>
+</html>
