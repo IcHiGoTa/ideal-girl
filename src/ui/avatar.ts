@@ -1,11 +1,11 @@
 // Портрет девушки по пояс: SVG собирается из её внешности
-import type { Appearance } from '../types';
+import type { Appearance, MoodId } from '../types';
 import { ETHNIC, HAIRC, STYLEC } from '../data/appearance';
 import { tier } from '../data/relationship';
 
 let uid = 0;
 
-export function avatar(a: Appearance, rel = 60, size = 150): string {
+export function avatar(a: Appearance, rel = 60, size = 150, mood?: MoodId): string {
   const E = ETHNIC[a.ethnic] || ETHNIC.slavic;
   const hc = HAIRC[a.hair] || '#3b2417', [c1, c2] = STYLEC[a.style] || STYLEC.classic, skin = E.skin, skinSh = E.sh;
   const IRIS: Record<string, string> = { blonde: '#3f7fbf', brunette: '#6b3f22', red: '#3f8f5a', brown: '#7a4a2a', black: '#3a2a4a', pink: '#c24f8f', silver: '#5a7fa8' };
@@ -61,13 +61,22 @@ export function avatar(a: Appearance, rel = 60, size = 150): string {
       <path d="M${x - 9 - (1 - ey) * 3} ${100 - 7 * ey} Q${x} ${100 - 14 * ey} ${x + 9 + (1 - ey) * 3} ${100 - 8 * ey}" stroke="#2a1b2e" stroke-width="2.6" fill="none" stroke-linecap="round"/>
       <path d="M${flip ? x - 9 : x + 9} ${100 - 7 * ey} l${flip ? -3 : 3} -2" stroke="#2a1b2e" stroke-width="2" stroke-linecap="round"/>
     </g>`;
-  const brows = `<path d="M76 82 Q84 79 92 82" stroke="${hc}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/>
-    <path d="M108 82 Q116 79 124 82" stroke="${hc}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/>`;
+  // брови и рот зависят от отношений, а настроение может их перебить
+  const bs = `stroke="${hc}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"`;
+  const brows = mood === 'angry' ? `<path d="M76 80 L92 85" ${bs}/><path d="M108 85 L124 80" ${bs}/>`
+    : mood === 'sad' ? `<path d="M76 84 L92 79" ${bs}/><path d="M108 79 L124 84" ${bs}/>`
+      : mood === 'tired' ? `<path d="M76 83 Q84 82 92 83" ${bs}/><path d="M108 83 Q116 82 124 83" ${bs}/>`
+        : `<path d="M76 82 Q84 79 92 82" ${bs}/><path d="M108 82 Q116 79 124 82" ${bs}/>`;
   const lip = a.style === 'goth' ? '#5a1030' : a.style === 'jirai' ? '#e0537e' : '#c95c6b';
-  const mouth = t >= 2 ? `<path d="M93 124 Q100 131 107 124" stroke="${lip}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
-    : t === 1 ? `<path d="M94 126 L106 126" stroke="${lip}" stroke-width="2.6" stroke-linecap="round"/>`
-      : `<path d="M93 128 Q100 122 107 128" stroke="${lip}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-  const blush = `<ellipse cx="78" cy="116" rx="7" ry="3.5" fill="#ff7a9a" opacity="${0.12 + t * 0.08}"/><ellipse cx="122" cy="116" rx="7" ry="3.5" fill="#ff7a9a" opacity="${0.12 + t * 0.08}"/>`;
+  const ls = `stroke="${lip}" stroke-width="2.6" fill="none" stroke-linecap="round"`;
+  const smile = `<path d="M93 124 Q100 131 107 124" ${ls}/>`, flat = `<path d="M94 126 L106 126" ${ls}/>`, frown = `<path d="M93 128 Q100 122 107 128" ${ls}/>`;
+  const mouth = mood === 'angry' || mood === 'sad' ? frown
+    : mood === 'tired' ? flat
+      : mood === 'playful' ? `<path d="M92 123 Q100 133 108 123 Z" fill="#7a2a3a" stroke="${lip}" stroke-width="2"/>`
+        : (mood === 'happy' || mood === 'romantic') && t >= 1 ? smile
+          : t >= 2 ? smile : t === 1 ? flat : frown;
+  const bl = 0.12 + t * 0.08 + (mood === 'romantic' ? 0.25 : 0) + (mood === 'angry' ? 0.15 : 0);
+  const blush = `<ellipse cx="78" cy="116" rx="7" ry="3.5" fill="#ff7a9a" opacity="${bl}"/><ellipse cx="122" cy="116" rx="7" ry="3.5" fill="#ff7a9a" opacity="${bl}"/>`;
   const makeup = a.style === 'jirai' ? `<ellipse cx="84" cy="112" rx="8" ry="3" fill="#ff8fb5" opacity=".55"/><ellipse cx="116" cy="112" rx="8" ry="3" fill="#ff8fb5" opacity=".55"/>`
     : a.style === 'goth' ? `<path d="M74 92 Q84 84 94 92" stroke="#2a102a" stroke-width="4" fill="none" opacity=".7"/><path d="M106 92 Q116 84 126 92" stroke="#2a102a" stroke-width="4" fill="none" opacity=".7"/>` : '';
   const glasses = a.glasses === 'yes' ? `<g stroke="#2b2b2b" stroke-width="2.2" fill="rgba(255,255,255,.12)"><rect x="71" y="89" width="26" height="22" rx="8"/><rect x="103" y="89" width="26" height="22" rx="8"/><path d="M97 98 Q100 95 103 98" fill="none"/><path d="M71 96 L64 94 M129 96 L136 94" fill="none"/></g>` : '';

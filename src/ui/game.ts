@@ -1,127 +1,277 @@
-// Главный экран игры
-import { S, G } from '../core/state';
+// Главный экран игры: карточка девушки, вкладки и телефон
+import { S, G, UI, loadMeta } from '../core/state';
 import { cap } from '../core/util';
-import { matchInfo, inAge, compat, factVal, dream, changeChance, friendsAvail } from '../core/logic';
-import { MAX_ENERGY, TASKS_PER_DAY, MAX_REL } from '../data/config';
+import { matchInfo, inAge, compat, factVal, dream, changeChance, friendsAvail, canDo, whyNot, costTag, rank } from '../core/logic';
+import { MAX_ENERGY, MAX_REL, CHANGE_COST, type CostKey } from '../data/config';
 import { STATS, STATNAME, APPEAR, ETHNIC, AGES } from '../data/appearance';
 import { FACTS, BODY, MSTYLE, PERS, bodyIdx } from '../data/profile';
 import { tier, TIERS } from '../data/relationship';
 import { STAGES, TASKS } from '../data/tasks';
 import { SPECIALS } from '../data/events';
+import { MOODS } from '../data/moods';
+import { JOBS, RANKS, studyPrice } from '../data/career';
+import { ACH } from '../data/meta';
 import { avatar } from './avatar';
-import { tick } from '../systems/day';
+import { tick, clock, dayPart } from '../systems/day';
+import { bestOpt, fmtMin } from '../systems/phone';
+import { hms } from '../core/util';
+import { giftPrice } from '../systems/actions';
+import { SELF_PRICE, WARDROBE_PRICE } from '../systems/selfcare';
+import { FRIEND_GIFT } from '../systems/friends';
 
 const DEV = import.meta.env.DEV || location.hash === '#dev';
 
+/** Кнопка действия: блокируется, если не хватает энергии/времени/денег */
+function act(fn: string, ic: string, title: string, sub: string, k: CostKey | null, dis = false, why = '') {
+  const block = (k && !canDo(k)) || dis;
+  const reason = k && !canDo(k) ? whyNot(k) : why;
+  return `<button class="act" ${block ? 'disabled' : ''} onclick="${fn}"><div class="ic">${ic}</div><b>${title}</b><small>${block && reason ? reason : sub}</small></button>`;
+}
+
 export function renderGame() {
-  const g = G(), st = STAGES[g.stage], t = tier(g.rel), mi = matchInfo(), d = dream(), noE = S.energy <= 0, m = S.me;
-  const taskLimit = S.tasksToday >= TASKS_PER_DAY;
-
-  const taskBtn = (id: string) => {
-    const tk = TASKS[id], done = g.done[id], lockR = tk.minRel && g.rel < tk.minRel, lockQ = tk.req && !g.done[tk.req];
-    const sub = done ? 'Выполнено' : lockQ ? 'Сначала: ' + TASKS[tk.req].title : lockR ? `🔒 Нужно ${tk.minRel}% отношений`
-      : taskLimit ? `⏳ Лимит ${TASKS_PER_DAY} задания в день` : STATNAME[tk.stat];
-    return `<button class="task ${done ? 'done' : ''}" ${done || lockR || lockQ || noE || taskLimit ? 'disabled' : ''} onclick="openTask('${id}')">
-      <b>${done ? '✅ ' : ''}${tk.title}</b><small>${sub}</small></button>`;
-  };
-  const pf = (label: string, f: string) =>
-    `<span>${label}</span>${g.known[f] ? `<span>${cap(factVal(f))}</span>` : '<span class="unk">??? — узнай у неё или друзей</span>'}`;
-  const c = Math.round(compat() * 100);
-
+  const g = G(), st = STAGES[g.stage], t = tier(g.rel), md = MOODS[g.mood];
+  const unread = S.phone.chats.reduce((a, c) => a + c.unread, 0);
+  document.title = unread ? `(${unread}) 💬 Идеальная девушка` : 'Идеальная девушка';
   document.getElementById('app').innerHTML = `
   <header>
     <div class="logo">💘 Идеальная девушка</div>
     <div class="hud">
-      <span>📅 День ${S.day}</span><span>💰 ${S.money}$</span>
-      <span title="Энергия">⚡ ${S.energy}/${MAX_ENERGY}</span>
-      <span title="Очки прокачки">⭐ ${S.points}</span><span title="Очки изменения">🪄 ${S.tokens}</span>
+      <span>📅 День ${S.day}</span>
+      <span title="Игровое время">${dayPart()} · ${clock()}</span>
+      <span>💰 ${S.money}$</span>
+      <span title="Энергия: +1 каждый реальный час">⚡ ${S.energy}/${MAX_ENERGY}</span>
+      <span title="Очки прокачки: улучшать её характеристики или просить изменить внешность">⭐ ${S.points}</span>
+      <span title="Твой ранг опыта">${RANKS[rank()].ic} ${RANKS[rank()].n}</span>
     </div>
-    <button class="btn ghost sm" onclick="toMenu()">Меню</button>
+    <div class="row">
+      <button class="btn sm ${S.hour >= 22 ? '' : 'ghost'}" onclick="sleep()">🌙 Лечь спать</button>
+      <button class="btn ghost sm" onclick="toMenu()">Меню</button>
+    </div>
   </header>
-  <main>
-    <section class="panel girl">
-      <div class="top">${avatar(g.app, g.rel, 120)}
-        <div><div class="name">${g.name}, ${g.age}</div><small>${ETHNIC[g.app.ethnic].n} · ${APPEAR.style.opts[g.app.style]}</small><br><small>Вместе ${S.day - g.since + 1} дн.</small></div></div>
+  <main id="game" class="game3">
+    <aside class="panel girlcard">
+      <div class="center">${avatar(g.app, g.rel, 170, g.mood)}</div>
+      <div class="name center">${g.name}, ${g.age}</div>
+      <div class="center"><small>${ETHNIC[g.app.ethnic].n} · ${APPEAR.style.opts[g.app.style]} · вместе ${S.day - g.since + 1} дн.</small></div>
+      <div class="mood" title="${md.d}">${md.ic} <b>${md.n}</b><small>${md.d}</small></div>
       <div class="bubble">«${S.quote}»</div>
       <div class="relrow"><b>💖 Отношения</b><span>${g.rel}% · ${TIERS[t]}</span></div>
       <div class="bar"><i style="width:${g.rel / MAX_REL * 100}%"></i></div>
+      <div class="relrow" style="margin-top:8px" title="Сколько реальных минут она ждёт ответа на сообщение. Каждый игнор уменьшает терпение и увеличивает обиду. 3 ответа вовремя подряд прощают один игнор."><span>📱 Терпение: <b>${fmtMin(g.patience)}</b></span><small>${g.ignores ? `игноров: ${g.ignores}` : 'без игноров'}</small></div>
+      <div class="relrow" style="margin-top:6px"><span>Этап: <b>${st.name}</b></span><small>${g.stage + 1}/6</small></div>
+      <div class="stages">${STAGES.map((s, i) => `<div class="${i < g.stage ? 'done' : i === g.stage ? 'cur' : ''}" title="${s.name}"></div>`).join('')}</div>
+      <div class="timer"><span>⚡ ${S.energy}/${MAX_ENERGY} · <span id="timer"></span></span>${DEV ? '<button class="btn sm ghost" onclick="skipWait()">⏩ dev</button>' : ''}</div>
+    </aside>
 
-      <div class="sect"><h4>Анкета · известно ${Object.keys(g.known).length}/${Object.keys(FACTS).length}</h4>
-        <div class="prof">
-          <span>Возраст</span><span>${g.age} лет</span>
-          <span>Типаж</span><span>${ETHNIC[g.app.ethnic].n}</span>
-          <span>Хобби</span><span>${cap(g.hobby)}</span>
-          ${pf('Музыка', 'music')}${pf('Еда', 'food')}${pf('Кино', 'movie')}${pf('Цвет', 'color')}
-          ${pf('Ей нравятся', 'type')}${pf('Секрет', 'secret')}
-        </div></div>
-
-      <div class="sect"><h4>Внешность · идеал ${mi.ok}/${mi.tot}</h4><div class="tags">
-        ${S.prefs.age && S.prefs.age !== 'any' ? `<span class="tag ${inAge(g, S.prefs.age) ? 'ok' : 'no'}" title="Хочешь: ${AGES[S.prefs.age].n}">${g.age} лет</span>` : ''}
-        ${Object.keys(APPEAR).map(k => {
-          const p = S.prefs[k], cls = p === 'any' ? '' : g.app[k] === p ? 'ok' : 'no';
-          return `<span class="tag ${cls}" title="${APPEAR[k].name}${p !== 'any' ? ' · хочешь: ' + APPEAR[k].opts[p] : ''}">${APPEAR[k].opts[g.app[k]]}</span>`;
-        }).join('')}
-      </div></div>
-
-      <div class="sect"><h4>Характеристики ${S.points ? `<span class="pill">⭐ ${S.points} очк.</span>` : ''}</h4>
-        ${STATS.map(s => `<div class="stat"><span>${s.icon} ${s.name}</span><b>${g.stats[s.id]}/30</b>
-          ${S.points && g.stats[s.id] < 30 ? `<button class="plus" onclick="statUp('${s.id}')">+</button>` : '<span></span>'}
-          <div class="bar s"><i style="width:${g.stats[s.id] / 30 * 100}%"></i></div></div>`).join('')}
-      </div>
-      <div class="sect"><h4>Мечта</h4>
-        ${g.stage < 1 ? '<small>💭 Она пока не рассказала о своей мечте. Узнаешь на этапе «Свидания».</small>'
-          : `<div>💭 <b>${d.name}</b> ${g.dream.done ? '— 🌟 исполнена!' : `— шаг ${g.dream.step}/3`}</div>`}
-      </div>
-      <div class="sect"><button class="btn danger sm" onclick="askBreakup()">Предложить расстаться</button></div>
+    <section class="center-col">
+      <nav class="tabs">
+        ${tabBtn('girl', '💖 Она')}${tabBtn('me', '🧍 Ты')}${tabBtn('friends', `👥 Друзья`)}${tabBtn('diary', `📔 Дневник`)}
+      </nav>
+      ${UI.tab === 'girl' ? tabGirl() : UI.tab === 'me' ? tabMe() : UI.tab === 'friends' ? tabFriends() : tabDiary()}
     </section>
 
-    <div class="col">
+    <aside class="phone">${phone(unread)}</aside>
+  </main>`;
+  scrollChat();
+  tick();
+}
+
+const tabBtn = (id: typeof UI.tab, label: string) => `<button class="tab ${UI.tab === id ? 'on' : ''}" onclick="setTab('${id}')">${label}</button>`;
+export function setTab(id: typeof UI.tab) { UI.tab = id; renderGame(); }
+
+/* ---------- Вкладка «Она» ---------- */
+function tabGirl() {
+  const g = G(), st = STAGES[g.stage], mi = matchInfo(), d = dream();
+  const taskBtn = (id: string) => {
+    const tk = TASKS[id], done = g.done[id], lockR = tk.minRel && g.rel < tk.minRel, lockQ = tk.req && !g.done[tk.req], lockE = !canDo('task');
+    const sub = done ? 'Выполнено' : lockQ ? 'Сначала: ' + TASKS[tk.req].title : lockR ? `🔒 Нужно ${tk.minRel}% отношений`
+      : lockE ? whyNot('task') : `${STATNAME[tk.stat]} · ${costTag('task')}`;
+    return `<button class="task ${done ? 'done' : ''}" ${done || lockR || lockQ || lockE ? 'disabled' : ''} onclick="openTask('${id}')">
+      <b>${done ? '✅ ' : ''}${tk.title}</b><small>${sub}</small></button>`;
+  };
+  const pf = (label: string, f: string) =>
+    `<span>${label}</span>${g.known[f] ? `<span>${cap(factVal(f))}</span>` : '<span class="unk">??? — узнай у неё или друзей</span>'}`;
+  return `
+    <section class="panel">
+      <div class="row" style="justify-content:space-between"><h3>Этап: ${st.name}</h3>
+        <span class="pill">${g.stage < 5 ? `Для перехода: все задания + ${st.need}% отношений` : 'Финал!'}</span></div>
+      <div class="tasks">${st.tasks.map(taskBtn).join('')}</div>
+    </section>
+
+    ${S.special ? `<section class="panel special"><div class="row" style="justify-content:space-between">
+      <div><h3>⭐ Особое задание: ${SPECIALS[S.special.i].t}</h3><small>${SPECIALS[S.special.i].d} · Осталось дней: ${S.special.left} · Награда: +2 ⭐</small></div>
+      <button class="btn" ${canDo('special') ? '' : 'disabled'} onclick="openSpecial()">Выполнить</button></div></section>` : ''}
+
+    <section class="panel"><h3>Действия</h3>
+      <div class="actions">
+        ${act('actTalk()', '💬', 'Поговорить', `${costTag('talk')} · ответ под её настроение`, 'talk')}
+        ${act('actDate()', '🌹', 'Свидание', `${costTag('date')} · место, образ, тема`, 'date')}
+        ${act('actGift()', '🎁', 'Подарок', `${giftPrice()}$ · ${costTag('gift')}`, 'gift', S.money < giftPrice(), 'не хватает денег')}
+        ${act('actWork()', '💼', 'Работать', `+${JOBS[S.job.lvl].pay}$ · ${costTag('work')}`, 'work')}
+        ${g.stage >= 1 && !g.dream.done ? act('openDream()', '💭', 'Помочь с мечтой', `${d.steps[g.dream.step].t} · ${costTag('dream')}`, 'dream') : ''}
+        ${act('openChange()', '🪄', 'Изменение', `${CHANGE_COST} ⭐ · причёска, очки...`, null, S.points < CHANGE_COST, `нужно ${CHANGE_COST} ⭐`)}
+      </div>
+    </section>
+
+    <div class="two">
       <section class="panel">
-        <div class="row" style="justify-content:space-between"><h3>Этап: ${st.name}</h3>
-          <span class="pill">${g.stage < 5 ? `Для перехода: все задания + ${st.need}% отношений` : 'Финал!'}</span></div>
-        <div class="stages">${STAGES.map((s, i) => `<div class="${i < g.stage ? 'done' : i === g.stage ? 'cur' : ''}" title="${s.name}"></div>`).join('')}</div>
-        <div class="tasks">${st.tasks.map(taskBtn).join('')}</div>
-      </section>
-
-      ${S.special ? `<section class="panel special"><div class="row" style="justify-content:space-between">
-        <div><h3>⭐ Особое задание: ${SPECIALS[S.special.i].t}</h3><small>${SPECIALS[S.special.i].d} · Осталось дней: ${S.special.left} · Награда: 🪄</small></div>
-        <button class="btn" ${noE ? 'disabled' : ''} onclick="openSpecial()">Выполнить</button></div></section>` : ''}
-
-      <section class="panel"><h3>Действия <small>(тратят ⚡)</small></h3>
-        <div class="actions">
-          <button class="act" ${noE ? 'disabled' : ''} onclick="actTalk()"><div class="ic">💬</div><b>Поговорить</b><small>диалог с выбором ответа</small></button>
-          <button class="act" ${noE || S.money < 50 ? 'disabled' : ''} onclick="actDate()"><div class="ic">🌹</div><b>Свидание</b><small>50$ · ${STATNAME.look}</small></button>
-          <button class="act" ${noE || S.money < 40 ? 'disabled' : ''} onclick="actGift()"><div class="ic">🎁</div><b>Подарок</b><small>40$ · ${STATNAME.char}</small></button>
-          <button class="act" ${noE ? 'disabled' : ''} onclick="actWork()"><div class="ic">💼</div><b>Работать</b><small>+${100 + g.stage * 25}–${130 + g.stage * 25}$</small></button>
-          <button class="act" onclick="openSelf()"><div class="ic">🪞</div><b>Уход за собой</b><small>спортзал, стиль, барбер</small></button>
-          <button class="act" onclick="openFriends()"><div class="ic">👥</div><b>Её друзья</b><small>инфа и секреты</small></button>
-          ${g.stage >= 1 && !g.dream.done ? `<button class="act" ${noE ? 'disabled' : ''} onclick="openDream()"><div class="ic">💭</div><b>Помочь с мечтой</b><small>${d.steps[g.dream.step].t}</small></button>` : ''}
-          <button class="act" ${S.tokens < 1 ? 'disabled' : ''} onclick="openChange()"><div class="ic">🪄</div><b>Изменение</b><small>шанс ${changeChance()}% · без ⚡</small></button>
+        <div class="sect" style="margin-top:0"><h4>Анкета · известно ${Object.keys(g.known).length}/${Object.keys(FACTS).length}</h4>
+          <div class="prof">
+            <span>Возраст</span><span>${g.age} лет</span>
+            <span>Типаж</span><span>${ETHNIC[g.app.ethnic].n}</span>
+            <span>Хобби</span><span>${cap(g.hobby)}</span>
+            ${pf('Музыка', 'music')}${pf('Еда', 'food')}${pf('Кино', 'movie')}${pf('Цвет', 'color')}
+            ${pf('Ей нравятся', 'type')}${pf('Запросы', 'demand')}${pf('Секрет', 'secret')}
+          </div></div>
+        <div class="sect"><h4>Мечта</h4>
+          ${g.stage < 1 ? '<small>💭 Она пока не рассказала о своей мечте. Узнаешь на этапе «Свидания».</small>'
+            : `<div>💭 <b>${d.name}</b> ${g.dream.done ? '— 🌟 исполнена!' : `— шаг ${g.dream.step}/3`}</div>`}
         </div>
-        <div class="timer"><span id="timer"></span>${DEV ? '<button class="btn sm ghost" onclick="skipWait()">⏩ Пропустить ожидание (dev)</button>' : ''}</div>
+        <div class="sect"><button class="btn danger sm" onclick="askBreakup()">Предложить расстаться</button></div>
+      </section>
+      <section class="panel">
+        <div class="sect" style="margin-top:0"><h4>Внешность · идеал ${mi.ok}/${mi.tot}</h4><div class="tags">
+          ${S.prefs.age && S.prefs.age !== 'any' ? `<span class="tag ${inAge(g, S.prefs.age) ? 'ok' : 'no'}" title="Хочешь: ${AGES[S.prefs.age].n}">${g.age} лет</span>` : ''}
+          ${Object.keys(APPEAR).map(k => {
+            const p = S.prefs[k], cls = p === 'any' ? '' : g.app[k] === p ? 'ok' : 'no';
+            return `<span class="tag ${cls}" title="${APPEAR[k].name}${p !== 'any' ? ' · хочешь: ' + APPEAR[k].opts[p] : ''}">${APPEAR[k].opts[g.app[k]]}</span>`;
+          }).join('')}
+        </div></div>
+        <div class="sect"><h4>Характеристики ${S.points ? `<span class="pill">⭐ ${S.points} очк.</span>` : ''}</h4>
+          ${STATS.map(s => `<div class="stat"><span>${s.icon} ${s.name}</span><b>${g.stats[s.id]}/30</b>
+            ${S.points && g.stats[s.id] < 30 ? `<button class="plus" onclick="statUp('${s.id}')">+</button>` : '<span></span>'}
+            <div class="bar s"><i style="width:${g.stats[s.id] / 30 * 100}%"></i></div></div>`).join('')}
+        </div>
+      </section>
+    </div>`;
+}
+
+/* ---------- Вкладка «Ты» ---------- */
+function tabMe() {
+  const g = G(), m = S.me, j = S.job, job = JOBS[j.lvl], next = JOBS[j.lvl + 1], c = Math.round(compat() * 100);
+  const r = rank(), nr = RANKS[r + 1], meta = loadMeta();
+  const okJob = j.lvl >= g.demand;
+  const sp = studyPrice(j.lvl);
+  return `
+    <div class="two">
+      <section class="panel"><h3>${job.ic} Работа</h3>
+        <div class="relrow"><span>Должность</span><b>${job.n}</b></div>
+        <div class="relrow"><span>Зарплата за смену</span><b>${job.pay}$</b></div>
+        <div class="relrow" style="margin-top:8px"><span>Начальство тобой довольно</span><span>${j.perf}%</span></div><div class="bar g"><i style="width:${j.perf}%"></i></div>
+        ${next ? `<div class="relrow" style="margin-top:8px"><span>До повышения: «${next.n}»</span><span>${j.xp}/${job.need}</span></div><div class="bar e"><i style="width:${Math.min(100, j.xp / job.need * 100)}%"></i></div>`
+          : '<p>💎 Выше только небо.</p>'}
+        <small>Повышают, когда хватает опыта и начальство довольно хотя бы на 50%. Пропустил день — довольство падает, а на нуле могут понизить.</small>
+        <div class="actions" style="margin-top:10px">
+          ${act('actWork()', '💼', 'Смена', `+${job.pay}$ · ${costTag('work')}`, 'work')}
+          ${next ? act('actStudy()', '📚', 'Курсы', `${sp}$ · опыт +2 · ${costTag('study')}`, 'study', S.money < sp, 'не хватает денег') : ''}
+        </div>
+        <div class="sect"><h4>Что она думает о твоей работе</h4>
+          ${g.known.demand ? (okJob ? `<span style="color:var(--green)">✔ Её устраивает. Она ${factVal('demand')}.</span>`
+            : `<span style="color:var(--red)">✘ Ей мало: она ${factVal('demand')}. Пока не дорастёшь — она будет недовольна, а всё для неё дороже.</span>`)
+            : '<small>??? Узнай её запросы в разговоре или у друзей.</small>'}
+        </div>
       </section>
 
-      <div class="two">
-        <section class="panel"><h3>🧍 Ты</h3>
+      <section class="panel"><h3>${RANKS[r].ic} Опыт в отношениях</h3>
+        <div class="relrow"><span>Ранг</span><b>${RANKS[r].n}</b></div>
+        ${nr ? `<div class="relrow"><span>До «${nr.n}»</span><span>${S.xp}/${nr.xp}</span></div><div class="bar s"><i style="width:${(S.xp - RANKS[r].xp) / (nr.xp - RANKS[r].xp) * 100}%"></i></div>` : '<p>👑 Высший ранг!</p>'}
+        <small>Опыт копится за удачные ответы, задания, свидания и даже расставания. Он остаётся с тобой и для следующих девушек.</small>
+        <div class="ranks">${RANKS.map((x, i) => `<div class="${i <= r ? 'on' : ''}">${x.ic} <b>${x.n}</b> <small>${x.perk}</small></div>`).join('')}</div>
+      </section>
+    </div>
+
+    <section class="panel"><h3>🪞 Уход за собой</h3>
+      <div class="two" style="gap:20px">
+        <div>
           <div class="relrow"><span>Телосложение: <b>${BODY[bodyIdx(m.fit)]}</b></span><span>${m.fit}/100</span></div><div class="bar e"><i style="width:${m.fit}%"></i></div>
           <div class="relrow" style="margin-top:8px"><span>Ухоженность</span><span>${m.groom}%</span></div><div class="bar g"><i style="width:${m.groom}%"></i></div>
           <p style="margin:10px 0 4px">Стиль: <b>${MSTYLE[m.style]}</b></p>
           <div class="relrow"><span>Совместимость с её вкусом</span><b>${g.known.type ? c + '%' : '?'}</b></div>
-          <small>${g.known.type ? `Ей нравятся ${BODY[g.likes.body]}, стиль «${MSTYLE[g.likes.style]}». Совместимость влияет на все шансы и рост отношений.` : 'Узнай, какие парни ей нравятся, чтобы подстроиться.'}</small>
-        </section>
-        <section class="panel"><h3>👥 Её друзья</h3>
-          ${g.friends.map(f => {
-            const av = friendsAvail().includes(f);
-            return `<div class="friend"><span><b>${av ? f.name : '???'}</b><br><small>${f.role}${av ? ' · ' + PERS[f.pers].n : ''}</small></span>
-            ${av ? `<div class="bar g"><i style="width:${f.att}%"></i></div>` : '<small>после 1 этапа</small>'}</div>`;
-          }).join('')}
-        </section>
+          <small>${g.known.type ? `Ей нравятся ${BODY[g.likes.body]}, стиль «${MSTYLE[g.likes.style]}». Совместимость влияет на все шансы и рост отношений.` : 'Узнай, какие парни ей нравятся, чтобы подстроиться.'} Ухоженность падает на 4% в день.</small>
+        </div>
+        <div>
+          <div class="actions">
+            ${act("selfAct('gym')", '🏋️', 'Спортзал', `${SELF_PRICE.gym}$ · мышцы +7 · ${costTag('gym')}`, 'gym', S.money < SELF_PRICE.gym || m.fit >= 100)}
+            ${act("selfAct('cardio')", '🏃', 'Бег и диета', `стройнее −7 · ${costTag('cardio')}`, 'cardio', m.fit <= 0)}
+            ${act("selfAct('barber')", '💈', 'Барбершоп', `${SELF_PRICE.barber}$ · +35% · ${costTag('barber')}`, 'barber', S.money < SELF_PRICE.barber)}
+            ${act("selfAct('skin')", '🧴', 'Уход и парфюм', `${SELF_PRICE.skin}$ · +15% · ${costTag('skin')}`, 'skin', S.money < SELF_PRICE.skin)}
+          </div>
+          <div class="lbl" style="margin-top:10px">👕 Сменить гардероб — ${WARDROBE_PRICE}$, ${costTag('wardrobe')}</div>
+          <div class="chips">${Object.entries(MSTYLE).map(([k, n]) => `<span class="chip ${m.style === k ? 'on' : ''}" onclick="selfStyle('${k}')">${n}${g.known.type && g.likes.style === k ? ' ★' : ''}</span>`).join('')}</div>
+        </div>
       </div>
+    </section>
 
-      <section class="panel"><h3>Журнал</h3>
-        <div class="log">${S.log.map(l => `<div class="${l.cls}">День ${l.d}: ${l.text}</div>`).join('')}</div>
-      </section>
-    </div>
-  </main>`;
-  tick();
+    <section class="panel row" style="justify-content:space-between">
+      <span>🏆 Достижения: <b>${Object.keys(meta.ach).length}/${ACH.length}</b> · 💬 Ответов в телефоне: ${S.cnt.replies || 0} · 😬 Плохих ответов: ${S.cnt.bad || 0}</span>
+      <button class="btn ghost sm" onclick="screenAch()">Все достижения и рейтинг</button>
+    </section>`;
 }
+
+/* ---------- Вкладка «Друзья» ---------- */
+function tabFriends() {
+  const g = G(), canF = canDo('friend');
+  return `<section class="panel"><h3>👥 Друзья ${g.name}</h3>
+    <small>С ними можно поболтать, расспросить о ней и даже узнать секреты. Если что-то случится — они могут написать тебе в телефон. Каждое действие: ${costTag('friend')}${canF ? '' : ' · сейчас ' + whyNot('friend')}</small>
+    ${g.stage < 1 ? '<p><small>Пока ты знаком только с её лучшей подругой. Остальные — после этапа «Знакомство».</small></p>' : ''}
+    <div class="friends">${g.friends.map((f, i) => {
+      if (!friendsAvail().includes(f)) return `<div class="fcard locked"><b>???</b><small>${f.role} · откроется на этапе «Свидания»</small></div>`;
+      return `<div class="fcard">
+        <div class="row" style="justify-content:space-between"><b>${f.name}</b><small>${f.role} · ${PERS[f.pers].n}</small></div>
+        <small>${PERS[f.pers].d}</small>
+        <div class="relrow"><span>Отношение к тебе</span><span>${f.att}/100</span></div><div class="bar g"><i style="width:${f.att}%"></i></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn sm ghost" ${canF ? '' : 'disabled'} onclick="friendAct(${i},'chat')">💬 Поболтать</button>
+          <button class="btn sm ghost" ${canF ? '' : 'disabled'} onclick="friendAct(${i},'ask')">❓ Расспросить о ней</button>
+          <button class="btn sm ghost" ${canF && S.money >= FRIEND_GIFT ? '' : 'disabled'} onclick="friendAct(${i},'gift')">🎁 Угостить (${FRIEND_GIFT}$)</button>
+          <button class="btn sm" ${canF && f.att >= 60 && !g.known.secret ? '' : 'disabled'} onclick="friendAct(${i},'secret')" title="Нужно отношение 60+">🤫 Узнать секрет</button>
+        </div></div>`;
+    }).join('')}</div></section>`;
+}
+
+/* ---------- Вкладка «Дневник» ---------- */
+function tabDiary() {
+  const g = G(), today = S.log.filter(l => l.d === S.day), delta = g.rel - S.dayStartRel;
+  return `<section class="panel diary-today"><h3>📔 День ${S.day} — сегодня <small>(запись появится, когда ляжешь спать)</small></h3>
+      <div class="relrow"><span>За сегодня отношения: <b class="${delta > 0 ? 'pos' : delta < 0 ? 'neg' : ''}">${delta > 0 ? '+' : ''}${delta}%</b></span><span>Её настроение: ${MOODS[g.mood].ic} ${MOODS[g.mood].n}</span></div>
+      <div class="log">${today.length ? today.map(l => `<div class="${l.cls}">${l.text}</div>`).join('') : '<div class="n">Пока ничего не произошло.</div>'}</div>
+    </section>
+    ${S.diary.length ? S.diary.map(e => `<section class="panel entry">
+      <div class="row" style="justify-content:space-between"><h3>${e.me} День ${e.d}</h3>
+        <span><span class="${e.delta > 0 ? 'pos' : e.delta < 0 ? 'neg' : ''}">${e.delta > 0 ? '+' : ''}${e.delta}%</span> · 💖 ${e.rel}% · она: ${MOODS[e.mood].ic}</span></div>
+      <p class="hand">${e.text}</p>
+      ${e.ev.length ? `<ul>${e.ev.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    </section>`).join('') : '<section class="panel"><small>Здесь будут записи о каждом прожитом дне: как прошёл день, что ты чувствовал, что случилось между вами.</small></section>'}`;
+}
+
+/* ---------- Телефон ---------- */
+function phone(unread: number) {
+  const top = `<div class="ph-top"><span>${clock()}</span><span>${unread ? `💬 ${unread}` : ''} 📶 🔋</span></div>`;
+  const c = UI.chat && S.phone.chats.find(x => x.id === UI.chat);
+  if (!c) {
+    return `<div class="ph">${top}<div class="ph-title">Сообщения</div>
+      <div class="ph-list">${S.phone.chats.length ? S.phone.chats.map(x => {
+        const last = x.msgs[x.msgs.length - 1];
+        return `<div class="ph-item ${x.unread ? 'new' : ''}" onclick="openChat('${x.id}')">
+          <div class="ph-ava">${x.icon}</div>
+          <div class="ph-txt"><b>${x.name}</b><small>${last ? (last.me ? 'Ты: ' : '') + last.t : ''}</small></div>
+          ${x.wait?.late ? '<span class="ph-badge" title="Обиделась">😠</span>' : x.wait ? '<span class="ph-badge wait" title="Ждёт ответа">⏳</span>' : x.unread ? `<span class="ph-badge">${x.unread}</span>` : ''}
+        </div>`;
+      }).join('') : '<div class="ph-empty">Пока тихо.<br>Она напишет, когда будет о чём 📱</div>'}</div></div>`;
+  }
+  const hint = c.wait && c.id === 'her' ? bestOpt(c.wait.opts) : -1;
+  const her = c.id === 'her', w = c.wait;
+  const status = !w ? '' : !her || !w.until ? 'Ответить:'
+    : w.late ? '<span class="neg">😠 Она уже обиделась. Ответить можно, но хорошие слова теперь весят вдвое меньше.</span>'
+      : `<span id="phcd" class="wait-cd">⏳ Ответь в течение ${hms(w.until - Date.now())}</span>`;
+  return `<div class="ph">${top}
+    <div class="ph-head"><button class="ph-back" onclick="closeChat()">‹</button><div class="ph-ava sm">${c.icon}</div><b>${c.name}</b>
+      ${her ? `<small class="ph-pat" title="Сколько реальных минут она ждёт ответа">терпение: ${fmtMin(G().patience)}</small>` : ''}</div>
+    <div class="ph-msgs" id="phmsgs">${c.msgs.map(m => `<div class="bub ${m.me ? 'me' : ''}">${m.t}<small>д.${m.d} ${String(m.h % 24).padStart(2, '0')}:00</small></div>`).join('')}</div>
+    ${w ? `<div class="ph-reply"><small>${status}</small>
+      ${w.opts.map((o, i) => `<button class="ph-opt" onclick="reply('${c.id}',${i})">${i === hint ? '💡 ' : ''}${o.l}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+/** После отрисовки прокрутить чат вниз */
+function scrollChat() { const el = document.getElementById('phmsgs'); if (el) el.scrollTop = el.scrollHeight; }

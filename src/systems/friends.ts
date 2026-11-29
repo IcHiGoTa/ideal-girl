@@ -1,12 +1,14 @@
 // Друзья девушки: информация, секреты, влияние на отношения
-import { S, G, save, log } from '../core/state';
+import { S, G, UI, save, log } from '../core/state';
 import { clamp, pick, rnd, shuffle } from '../core/util';
-import { useEnergy, addRel, learn, compatMod, friendsAvail } from '../core/logic';
+import { spend, addRel, learn, compatMod } from '../core/logic';
 import { ETHNIC } from '../data/appearance';
 import { FROLES, MALE, PERS } from '../data/profile';
 import { modal } from '../ui/modal';
 import { renderGame } from '../ui/game';
 import { breakup } from './lifecycle';
+import { friendText } from './phone';
+import { revealCheat } from './life';
 import type { Girl, Friend } from '../types';
 
 export function makeFriends(g: Girl): Friend[] {
@@ -21,36 +23,28 @@ export function makeFriends(g: Girl): Friend[] {
   });
 }
 
-export function openFriends(note = '') {
-  const g = G(), noE = S.energy <= 0;
-  modal(`${note ? `<div class="panel" style="margin-bottom:10px;border-color:var(--pink)">${note}</div>` : ''}
-    <h3>👥 Друзья ${g.name}</h3>
-    ${g.stage < 1 ? '<p><small>Пока ты знаком только с её лучшей подругой. Остальные — после этапа «Знакомство».</small></p>' : ''}
-    ${friendsAvail().map(f => { const i = g.friends.indexOf(f); return `<div class="panel" style="margin:10px 0;padding:12px">
-      <div class="row" style="justify-content:space-between"><b>${f.name}</b><small>${f.role} · ${PERS[f.pers].n}</small></div>
-      <small>${PERS[f.pers].d}</small>
-      <div class="relrow"><span>Отношение к тебе</span><span>${f.att}/100</span></div><div class="bar g"><i style="width:${f.att}%"></i></div>
-      <div class="row" style="margin-top:10px">
-        <button class="btn sm ghost" ${noE ? 'disabled' : ''} onclick="friendAct(${i},'chat')">💬 Поболтать</button>
-        <button class="btn sm ghost" ${noE ? 'disabled' : ''} onclick="friendAct(${i},'ask')">❓ Расспросить о ней</button>
-        <button class="btn sm ghost" ${noE || S.money < 40 ? 'disabled' : ''} onclick="friendAct(${i},'gift')">🎁 Угостить (40$)</button>
-        <button class="btn sm" ${noE || f.att < 60 || g.known.secret ? 'disabled' : ''} onclick="friendAct(${i},'secret')" title="Нужно отношение 60+">🤫 Узнать секрет</button>
-      </div></div>`; }).join('')}
-    <button class="btn ghost" onclick="closeModal()">Закрыть</button>`);
-}
+/** Открыть вкладку друзей */
+export function openFriends() { UI.tab = 'friends'; renderGame(); }
+
+export const FRIEND_GIFT = 40;
 
 export function friendAct(i: number, k: 'chat' | 'ask' | 'gift' | 'secret') {
   const g = G(), f = g.friends[i], P = PERS[f.pers];
-  if (k === 'gift' && S.money < 40) return;
-  if (!useEnergy()) return;
+  if (k === 'gift' && S.money < FRIEND_GIFT) return;
+  if (!spend('friend')) return;
   let res = '';
   if (k === 'chat') {
-    if (Math.random() * 100 < clamp(45 + g.stats.social + compatMod() * 2, 10, 95)) { const d = rnd(6, 12); f.att = clamp(f.att + d, 0, 100); res = `Вы отлично поболтали. ${f.name}: +${d}`; }
+    if (Math.random() * 100 < clamp(45 + g.stats.social + compatMod() * 2, 10, 95)) { const d = rnd(6, 12); f.att = clamp(f.att + d, 0, 100); res = `Вы отлично поболтали. ${f.name}: +${d}`; if (Math.random() < .3) friendText(f, 'gossip'); }
     else { f.att = clamp(f.att - 3, 0, 100); res = `Разговор не клеился. ${f.name}: −3`; }
   }
-  if (k === 'gift') { S.money -= 40; f.att = clamp(f.att + 15, 0, 100); res = `Ты угостил ${f.name} кофе с десертом. +15`; }
+  if (k === 'gift') { S.money -= FRIEND_GIFT; f.att = clamp(f.att + 15, 0, 100); res = `Ты угостил ${f.name} кофе с десертом. +15`; if (Math.random() < .5) friendText(f, 'thanks'); }
   if (k === 'ask') {
-    const unknown = ['music', 'food', 'movie', 'color', 'type'].filter(x => !g.known[x]);
+    // если она изменила — хорошая знакомая может проговориться
+    if (g.cheat.happened && !g.cheat.revealed && f.att >= 55 && f.pers !== 'envious' && Math.random() < 0.5) {
+      log(`👥 ${f.name} отвела глаза и замялась...`, 'b'); save(); renderGame();
+      return revealCheat(f.name);
+    }
+    const unknown = ['music', 'food', 'movie', 'color', 'type', 'demand'].filter(x => !g.known[x]);
     if (!unknown.length) res = `«Да ты уже знаешь о ней больше, чем я!» — смеётся ${f.name}.`;
     else if (Math.random() * 100 < clamp(f.att + P.info + 10, 5, 95)) res = `${f.name} рассказала кое-что интересное.` + learn(pick(unknown), `От ${f.name}`);
     else { f.att = clamp(f.att - 4, 0, 100); res = `«А тебе зачем? Ты что, шпион?» — ${f.name} насторожилась. −4`; }
@@ -69,7 +63,8 @@ export function friendAct(i: number, k: 'chat' | 'ask' | 'gift' | 'secret') {
   log(`👥 ${f.name}: ${res.replace(/<[^>]+>/g, ' ')}`, 'n');
   save();
   if (g.rel <= 0) return breakup(false);
-  renderGame(); openFriends(res);
+  renderGame();
+  modal(`<h3>👥 ${f.name}</h3><div>${res}</div><button class="btn big" onclick="closeModal()">Ок</button>`);
 }
 
 /** Ежедневное влияние друзей на отношения */

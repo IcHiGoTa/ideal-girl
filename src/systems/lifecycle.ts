@@ -1,17 +1,20 @@
-// Создание девушки, начало игры, расставание, свадьба
-import { S, setS, SETUP, setSETUP, G, save, load, clearSave, log } from '../core/state';
-import { pick, rnd } from '../core/util';
-import { matchInfo, newQuote } from '../core/logic';
-import { MAX_ENERGY, START_MONEY, AGENCY_PRICE } from '../data/config';
+// Создание девушки, начало игры, расставание
+import { S, setS, SETUP, setSETUP, G, UI, save, load, clearSave, log } from '../core/state';
+import { pick, rnd, clamp, shuffle } from '../core/util';
+import { newQuote, gainXp, rank } from '../core/logic';
+import { MAX_ENERGY, START_MONEY, AGENCY_PRICE, DAY_START, PATIENCE_START } from '../data/config';
 import { STATS, APPEAR, ETHNIC, AGES } from '../data/appearance';
-import { HOBBIES, MUSIC, FOOD, MOVIES, COLORS, SECRETS, MSTYLE, STYLE2M } from '../data/profile';
+import { HOBBIES, MUSIC, FOOD, MOVIES, COLORS, SECRETS, MSTYLE, STYLE2M, FACTS } from '../data/profile';
 import { DREAMS } from '../data/relationship';
 import { STAGES } from '../data/tasks';
-import { closeModal, modal } from '../ui/modal';
+import { rollMood } from '../data/moods';
+import { closeModal, clearQueue, modal } from '../ui/modal';
 import { renderGame } from '../ui/game';
-import { screenMenu, screenSetup, screenNewGirl, screenWin } from '../ui/screens';
+import { screenMenu, screenSetup, screenNewGirl, screenEnding } from '../ui/screens';
 import { makeFriends } from './friends';
+import { phoneCatchUp } from './phone';
 import { tick } from './day';
+import { checkAch } from './meta';
 import type { Girl, Stats, StatId } from '../types';
 
 /* --- меню --- */
@@ -20,11 +23,15 @@ export function startCareer() {
   if (has && has.phase !== 'win' && !confirm('Начать новую игру? Текущее сохранение будет удалено.')) return;
   setS(null); initSetup(false); screenSetup();
 }
-export function continueGame() { setS(load()); if (!S) return screenMenu(); route(); tick(); }
+export function continueGame() {
+  setS(load()); if (!S) return screenMenu();
+  UI.chat = null; phoneCatchUp();   // что она писала, пока тебя не было
+  route(); tick();
+}
 export function route() {
   if (S.phase === 'game') renderGame();
   else if (S.phase === 'newgirl') screenNewGirl();
-  else if (S.phase === 'win') screenWin();
+  else if (S.phase === 'win') screenEnding();
 }
 export function toMenu() { save(); screenMenu(); }
 export function resetAll() { clearSave(); startCareer(); }
@@ -46,17 +53,26 @@ export function alloc(id: StatId, d: number) {
   SETUP.stats[id] = v; SETUP.left -= d; screenSetup();
 }
 
+/** Какой уровень работы парня она ждёт */
+function makeDemand(style: string, age: number) {
+  const base: Record<string, number> = { business: 3, classic: 2, jirai: 2, kawaii: 1, goth: 0, punk: 0, sport: 1 };
+  return clamp((base[style] ?? 1) + rnd(-1, 1) + (age >= 26 ? 1 : 0), 0, 5);
+}
+
 export function makeGirl(stats: Stats, prefs: Record<string, string>, guaranteed: boolean): Girl {
   const app = {} as Girl['app'];
   for (const k in APPEAR) { const keys = Object.keys(APPEAR[k].opts); const p = prefs[k]; app[k] = (guaranteed && p && p !== 'any') ? p : pick(keys); }
   const ar = (guaranteed && prefs.age && prefs.age !== 'any') ? AGES[prefs.age].r : [18, 35];
+  const age = rnd(ar[0], ar[1]);
   const g: Girl = {
-    name: pick(ETHNIC[app.ethnic].names), age: rnd(ar[0], ar[1]), stats: { ...stats }, app,
+    name: pick(ETHNIC[app.ethnic].names), age, stats: { ...stats }, app,
     hobby: pick(HOBBIES), music: pick(MUSIC), food: pick(FOOD), movie: pick(MOVIES), color: pick(COLORS),
     likes: { body: rnd(0, 3), style: Math.random() < .6 ? STYLE2M[app.style] : pick(Object.keys(MSTYLE)) },
     secret: pick(SECRETS).id, secretUsed: false, known: {},
     dream: { id: pick(DREAMS).id, step: 0, done: false }, rel: 30, stage: 0, done: {}, since: S ? S.day : 1,
-    friends: [],
+    friends: [], mood: rollMood(1), demand: makeDemand(app.style, age),
+    cheat: { risk: 0, happened: false, day: 0, with: '', revealed: false, forgiven: false }, bad: 0, lifeDay: 0,
+    ignores: 0, onTime: 0, patience: PATIENCE_START,
   };
   g.friends = makeFriends(g);
   return g;
@@ -70,38 +86,39 @@ export function randomStats(): Stats {
 export function finishSetup() {
   if (!S) {
     setS({
-      v: 2, phase: 'game', day: 1, money: START_MONEY, energy: MAX_ENERGY, resetAt: null, points: 0, tokens: 0,
+      v: 3, phase: 'game', day: 1, hour: DAY_START, money: START_MONEY, energy: MAX_ENERGY, regenAt: null, points: 0,
       prefs: { ...SETUP.prefs }, me: { fit: 35, style: 'casual', groom: 50 },
-      girl: null, special: null, log: [], breakups: 0, girls: 0, interacted: false, tasksToday: 0, quote: '',
+      job: { lvl: 0, xp: 0, perf: 50, lastWork: 1 }, xp: 0,
+      girl: null, special: null, log: [], phone: { chats: [], nextAt: 0 }, diary: [], dayStartRel: 30, cnt: {},
+      breakups: 0, girls: 0, interacted: false, quote: '',
     });
   } else { S.money -= AGENCY_PRICE; S.prefs = { ...SETUP.prefs }; }
   startWithGirl(makeGirl(SETUP.stats, SETUP.prefs, true));
 }
 
 export function startWithGirl(g: Girl) {
-  S.girl = g; S.girls++; S.phase = 'game'; S.special = null; S.interacted = false;
+  S.girl = g; S.girls++; S.phase = 'game'; S.special = null; S.interacted = false; S.dayStartRel = g.rel;
+  S.phone.chats = S.phone.chats.filter(c => c.id === 'boss');   // старая переписка удалена
+  S.phone.nextAt = Date.now() + 15 * 60000;                      // первое сообщение — минут через 15
+  UI.chat = null; UI.tab = 'girl';
   log(`Ты познакомился с ${g.name}, ${g.age} лет. Её хобби — ${g.hobby}.`, 'g');
+  // опыт: опытный парень сразу кое-что понимает о девушке
+  const perk = rank() >= 5 ? 2 : rank() >= 2 ? 1 : 0;
+  shuffle(Object.keys(FACTS).filter(f => f !== 'secret')).slice(0, perk).forEach(f => { g.known[f] = true; });
+  if (perk) log(`😎 Опыт подсказывает: ты сразу кое-что понял о ней (${perk} факт.)`, 'i');
   newQuote(); save(); renderGame();
 }
 export function freeGirl() { startWithGirl(makeGirl(randomStats(), S.prefs, false)); }
 
 /* --- расставание --- */
 export function askBreakup() {
-  modal(`<h3>Расстаться с ${G().name}?</h3><p>Отношения закончатся, придётся искать новую девушку. Деньги, очки и твоя форма останутся.</p>
+  modal(`<h3>Расстаться с ${G().name}?</h3><p>Отношения закончатся, придётся искать новую девушку. Деньги, работа, очки, опыт и твоя форма останутся.</p>
     <div class="row"><button class="btn danger" onclick="closeModal();breakup(true)">Да, расстаться</button><button class="btn ghost" onclick="closeModal()">Передумал</button></div>`);
 }
 export function breakup(voluntary: boolean) {
   const g = G(); S.breakups++; S.phase = 'newgirl';
   S.lastBreak = { name: g.name, days: S.day - g.since, voluntary, stage: STAGES[g.stage].name };
   log(voluntary ? `Ты расстался с ${g.name}.` : `${g.name} ушла от тебя.`, 'b');
-  save(); closeModal(); screenNewGirl();
-}
-
-/* --- свадьба --- */
-export function finalScore() {
-  const g = G(), m = matchInfo().pct, avg = Object.values(g.stats).reduce((a, b) => a + b, 0) / 150;
-  return { m, avg, total: Math.round(m * 30 + avg * 25 + (g.rel / 169) * 30 + (g.dream.done ? 15 : 0)) };
-}
-export function win() {
-  S.phase = 'win'; log(`💍 Свадьба с ${G().name}!`, 'g'); save(); closeModal(); screenWin();
+  gainXp(3);   // горький, но опыт
+  checkAch(); save(); clearQueue(); closeModal(); screenNewGirl();
 }

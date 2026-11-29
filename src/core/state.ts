@@ -1,6 +1,8 @@
 import type { State, Setup, Option, DialogOpt, Girl, ByGirl } from '../types';
+import { MAX_ENERGY, ENERGY_MS, DAY_START, PATIENCE_START } from '../data/config';
 
 export const SAVE = 'ideal_gf_save_v2';
+export const META = 'ideal_gf_meta_v1';
 
 /** localStorage, а если он недоступен — память */
 export const store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = (() => {
@@ -22,14 +24,55 @@ export function setCUR(v: typeof CUR) { CUR = v; }
 /** Выбор в окне «изменение внешности» */
 export const CH: { attr: string; v: string | null } = { attr: 'hair', v: null };
 
+/** Состояние интерфейса (не сохраняется) */
+export const UI: { tab: 'girl' | 'me' | 'friends' | 'diary'; chat: string | null } = { tab: 'girl', chat: null };
+
 export const G = (): Girl => S.girl;
 export const val = <T>(x: ByGirl<T>): T => (typeof x === 'function' ? (x as (g: Girl) => T)(S.girl) : x);
 
+/** Абсолютное игровое время в часах */
+export const now = () => S.day * 24 + S.hour;
+
 export function save() { store.setItem(SAVE, JSON.stringify(S)); }
-export function load(): State | null { try { return JSON.parse(store.getItem(SAVE)); } catch { return null; } }
+export function load(): State | null {
+  try { const s = JSON.parse(store.getItem(SAVE)); return s ? migrate(s) : null; } catch { return null; }
+}
 export function clearSave() { store.removeItem(SAVE); setS(null); }
+
+/** Дополняет старые сохранения новыми полями */
+function migrate(s: any): State {
+  s.hour ??= DAY_START;
+  if (s.regenAt === undefined) s.regenAt = s.energy < MAX_ENERGY ? Date.now() + ENERGY_MS : null;
+  if (s.tokens) s.points += s.tokens * 3;
+  delete s.tokens; delete s.resetAt; delete s.tasksToday;
+  s.job ??= { lvl: 0, xp: 0, perf: 50, lastWork: s.day };
+  s.xp ??= 0;
+  s.phone ??= { chats: [] };
+  s.diary ??= [];
+  s.cnt ??= {};
+  const g = s.girl;
+  if (g) {
+    g.mood ??= 'happy'; g.demand ??= 1; g.bad ??= 0; g.lifeDay ??= 0;
+    g.cheat ??= { risk: 0, happened: false, day: 0, with: '', revealed: false, forgiven: false };
+    g.ignores ??= 0; g.onTime ??= 0; g.patience ??= PATIENCE_START;
+  }
+  s.phone.nextAt ??= Date.now() + 30 * 60000;
+  // старые ожидания считались в игровых часах — переводим в реальное время
+  for (const c of s.phone.chats) if (c.wait && c.wait.until < 1e12) { c.wait.until = c.id === 'her' ? Date.now() + PATIENCE_START * 60000 : 0; c.wait.sent = Date.now(); }
+  s.dayStartRel ??= g ? g.rel : 30;
+  return s;
+}
 
 export function log(text: string, cls = 'n') {
   S.log.unshift({ d: S.day, text, cls });
-  S.log = S.log.slice(0, 50);
+  S.log = S.log.slice(0, 80);
 }
+
+/* --- Мета-прогресс: достижения и рекорды переживают «начать с нуля» --- */
+export interface Rec { name: string; ending: string; score: number; days: number; at: number }
+export interface Meta { ach: Record<string, number>; records: Rec[] }
+export function loadMeta(): Meta {
+  try { const m = JSON.parse(store.getItem(META)); if (m) return m; } catch { /* пусто */ }
+  return { ach: {}, records: [] };
+}
+export function saveMeta(m: Meta) { store.setItem(META, JSON.stringify(m)); }
