@@ -1,4 +1,4 @@
-:root{
+﻿:root{
   --bg:#1a1420; --panel:#251d2e; --panel2:#2f2539; --line:#3d3148;
   --text:#f4eaf3; --muted:#b6a5b8; --pink:#ff6fae; --pink2:#ff9ccb;
   --green:#5fd39a; --red:#ff5d6c; --gold:#ffd166; --blue:#7cc4ff;
@@ -39,6 +39,8 @@ small{color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:13px;cursor:pointer;user-select:none}
 .chip.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.chip.off{opacity:.45;cursor:not-allowed}
+.chip .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(255,255,255,.3)}
 .alloc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .alloc small{display:block}
 .ctr{display:flex;align-items:center;gap:8px}
@@ -102,7 +104,7 @@ main{display:grid;grid-template-columns:390px 1fr;gap:16px;padding:16px 20px;max
 /* три колонки: она · вкладки · телефон */
 main.game3{grid-template-columns:300px minmax(0,1fr) 300px;max-width:1560px}
 @media(max-width:1200px){main.game3{grid-template-columns:280px minmax(0,1fr)}main.game3 .phone{grid-column:1/-1;position:static}.ph{height:440px}}
-@media(max-width:800px){main.game3{grid-template-columns:1fr}}
+@media(max-width:800px){main.game3{grid-template-columns:minmax(0,1fr)}}
 .girlcard{align-self:start;position:sticky;top:12px}
 .girlcard .name{font-size:22px;font-weight:700;margin-top:4px}
 .mood{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--panel2);border-radius:12px;padding:8px 12px;margin-top:10px;font-size:15px}
@@ -115,7 +117,7 @@ main.game3{grid-template-columns:300px minmax(0,1fr) 300px;max-width:1560px}
 .ranks{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:13px}
 .ranks div{padding:5px 8px;border-radius:8px;background:var(--panel2);opacity:.5}
 .ranks div.on{opacity:1}
-.friends{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:12px}
+.friends{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;margin-top:12px}
 .fcard{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px}
 .fcard.locked{opacity:.5}
 .pos{color:var(--green)} .neg{color:var(--red)}
@@ -153,12 +155,40 @@ main.game3{grid-template-columns:300px minmax(0,1fr) 300px;max-width:1560px}
 /* достижения */
 .achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;text-align:left}
 .ach{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;opacity:.5}
-.ach.on{opacity:1;border-color:var(--gold)}
+.ach.on{opacity:1;border-color:var(--rc);box-shadow:0 0 14px -4px var(--rc)}
+.ach{border-left:4px solid var(--rc)}
+.rar-h{text-align:left;margin:22px 0 10px}
 .ach .ic{font-size:26px}
 .ach small{display:block}
 .rec{width:100%;border-collapse:collapse;text-align:left}
 .rec th,.rec td{padding:8px;border-bottom:1px solid var(--line)}
 .epi{font-style:italic;line-height:1.6;margin:16px 0}
+
+/* твоя карточка, сложность, френдзона, ДР */
+.me-card{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.me-ava svg{border-radius:18px;display:block}
+.me-stats{flex:1;min-width:260px}
+.me-stats .bar{height:8px;margin:3px 0 2px}
+.fz{background:#22303f;border:1px solid #4a6d8f;color:#bfe0ff;border-radius:10px;padding:7px 10px;margin-top:8px;font-size:13px}
+.bar.red>i{background:linear-gradient(90deg,#b3123a,#ff4f6d)}
+.arc{border-color:#ff8a6b;background:linear-gradient(135deg,#3d2626,#2a2230)}
+.bday{border-color:var(--gold);background:linear-gradient(135deg,#3d2a3a,#2a2230)}
+.diff-easy{color:#8ff0c0}.diff-normal{color:#9cc8ff}.diff-hard{color:#ffb38a}.diff-extreme{color:#ff6b81}
+.diffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:14px}
+.diffc{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+.diffc.on{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+.diffc b{display:block}.diffc small{display:block;margin-top:4px;line-height:1.35}
+
+/* иллюстрации */
+.scene{margin:-4px 0 12px;border-radius:18px;overflow:hidden;animation:sceneIn .6s ease}
+.scene svg{display:block;width:100%;height:auto;aspect-ratio:360/170}
+@keyframes sceneIn{from{opacity:0;transform:scale(.97)}}
+
+/* обучение */
+.tip{position:fixed;right:18px;bottom:18px;max-width:340px;background:#2d2238;border:1px solid var(--pink);border-radius:16px;padding:14px 16px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:f .3s}
+.tip p{margin:6px 0 10px;font-size:14px;line-height:1.45;color:var(--text)}
+.tut-hl{outline:3px solid var(--pink)!important;outline-offset:3px;border-radius:14px;animation:hl 1.2s ease-in-out infinite alternate}
+@keyframes hl{from{outline-color:var(--pink)}to{outline-color:rgba(255,111,174,.25)}}
 
 /* уведомления */
 #toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:20;pointer-events:none}
@@ -178,3 +208,70 @@ main.game3{grid-template-columns:300px minmax(0,1fr) 300px;max-width:1560px}
 .center{text-align:center}
 .score{font-size:60px;font-weight:800;color:var(--gold)}
 .delta{font-weight:700} .delta.p{color:var(--green)} .delta.m{color:var(--red)}
+
+/* примерка образа */
+.chip.was{border-style:dashed;border-color:var(--pink)}
+.look{display:flex;gap:20px;flex-wrap:wrap}
+.look-prev{flex:0 0 230px;display:flex;flex-direction:column;gap:8px}
+.look-prev p{margin:0}
+.look-opts{flex:1;min-width:260px}
+.look-cmp{display:flex;align-items:center;gap:8px}
+.look-cmp>div{display:flex;flex-direction:column;align-items:center}
+.look-cmp>span{font-size:22px;opacity:.6}
+
+
+/* плавающая кнопка телефона — только на узком экране */
+.ph-fab,.ph-close{display:none}
+
+/* ===== телефон / узкий экран ===== */
+@media(max-width:800px){
+  body{-webkit-tap-highlight-color:transparent}
+  .cols,main,.two{grid-template-columns:minmax(0,1fr)!important}
+  header{padding:8px 10px;gap:6px}
+  .logo{font-size:15px}
+  .hud{gap:5px;font-size:13px}
+  .hud span{padding:3px 8px}
+  header .row{gap:6px}
+  main,main.game3{padding:10px 10px 84px;gap:10px}
+  .panel{padding:14px;border-radius:16px}
+  .center-col{gap:10px}
+
+  /* она: портрет слева, имя справа */
+  .girlcard{position:static}
+  .gc-head{display:flex;align-items:center;gap:12px}
+  .gc-ava svg{width:110px;height:auto}
+  .gc-info{flex:1;min-width:0}
+  .gc-info .center{text-align:left}
+  .girlcard .name{font-size:20px}
+  .bubble{margin:8px 0}
+
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+  .tab{padding:9px 4px;font-size:13px}
+  .actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tasks{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .act,.task{padding:10px}
+  .look-prev{flex-basis:100%}
+  .me-ava svg{width:100px;height:auto}
+
+  /* телефон: кнопка внизу справа, по нажатию — на весь экран */
+  .ph-fab{display:flex;align-items:center;justify-content:center;position:fixed;right:14px;bottom:14px;z-index:15;width:58px;height:58px;border-radius:50%;
+    border:0;background:linear-gradient(135deg,var(--pink),#d94b8f);font-size:26px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  .ph-fab .ph-badge{position:absolute;top:-4px;right:-4px}
+  .ph-fab.wait{animation:fabPulse 1.4s ease-in-out infinite}
+  main.game3 .phone{display:none}
+  main.game3 .phone.open{display:block;position:fixed;inset:0;align-self:stretch;height:100dvh;z-index:25;background:var(--bg);padding:8px}
+  .phone.open .ph{height:100%;border-radius:22px}
+  body:has(.phone.open){overflow:hidden}
+  body:has(.phone.open) .ph-fab{display:none}
+  .ph-close{display:inline-block;background:none;border:0;color:var(--text);font-size:18px;padding:0 4px;margin-left:8px}
+  .ph-top{align-items:center}
+  .ph-opt{padding:10px 12px;font-size:14px}
+
+  .tip{left:10px;right:10px;bottom:84px;max-width:none}
+  #toasts{bottom:84px;width:calc(100% - 20px)}
+  .modal{padding:16px;max-height:88dvh}
+  .ov{padding:10px}
+  .menu{margin:30px auto}
+  .menu h1{font-size:34px}
+}
+@keyframes fabPulse{50%{box-shadow:0 0 0 8px rgba(255,111,174,.25),0 6px 20px rgba(0,0,0,.5)}}

@@ -1,7 +1,7 @@
-import './styles.css';
+﻿import './styles.css';
 import { closeModal } from './ui/modal';
 import { screenMenu, screenSetup, screenAch } from './ui/screens';
-import { setTab } from './ui/game';
+import { setTab, togglePhone } from './ui/game';
 import * as lifecycle from './systems/lifecycle';
 import * as actions from './systems/actions';
 import * as dialog from './systems/dialog';
@@ -14,13 +14,20 @@ import * as date from './systems/date';
 import * as phone from './systems/phone';
 import * as life from './systems/life';
 import * as meta from './systems/meta';
+import * as birthday from './systems/birthday';
+import * as tutorial from './systems/tutorial';
+import * as saveio from './systems/saveio';
+import * as audio from './systems/audio';
+import * as arcs from './systems/arcs';
+import { openSettings } from './ui/screens';
 
 // Обработчики из onclick="..." в разметке должны быть глобальными
 Object.assign(window, {
-  closeModal, screenMenu, screenSetup, screenAch, setTab,
+  closeModal, screenMenu, screenSetup, screenAch, setTab, togglePhone, openSettings,
   ...lifecycle, ...actions, ...dialog, ...selfcare, ...friends, ...tasks, ...day,
-  ...career, ...date, ...phone, ...life, ...meta,
+  ...career, ...date, ...phone, ...life, ...meta, ...birthday, ...tutorial, ...saveio, ...audio, ...arcs,
 });
+audio.unlockAudio();
 
 // Отладка в dev-режиме: window.__game.state.S — текущее сохранение
 if (import.meta.env.DEV) {

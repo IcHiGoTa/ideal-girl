@@ -1,7 +1,7 @@
 // Друзья девушки: информация, секреты, влияние на отношения
 import { S, G, UI, save, log } from '../core/state';
 import { clamp, pick, rnd, shuffle } from '../core/util';
-import { spend, addRel, learn, compatMod } from '../core/logic';
+import { spend, addRel, learn, compatMod, myStat, grow } from '../core/logic';
 import { ETHNIC } from '../data/appearance';
 import { FROLES, MALE, PERS } from '../data/profile';
 import { modal } from '../ui/modal';
@@ -9,6 +9,7 @@ import { renderGame } from '../ui/game';
 import { breakup } from './lifecycle';
 import { friendText } from './phone';
 import { revealCheat } from './life';
+import { isYan, jealous } from './yandere';
 import type { Girl, Friend } from '../types';
 
 export function makeFriends(g: Girl): Friend[] {
@@ -32,9 +33,15 @@ export function friendAct(i: number, k: 'chat' | 'ask' | 'gift' | 'secret') {
   const g = G(), f = g.friends[i], P = PERS[f.pers];
   if (k === 'gift' && S.money < FRIEND_GIFT) return;
   if (!spend('friend')) return;
+  // яндэрэ ревнует к подругам (к другу детства — меньше)
+  if (isYan()) {
+    const male = f.role === 'Друг детства', n = { chat: 12, gift: 25, ask: 6, secret: 10 }[k];
+    jealous(male ? Math.round(n / 3) : n, k === 'gift' ? `угощал ${f.name}` : `${k === 'chat' ? 'болтал' : 'шептался'} с ${f.name}`);
+    if (S.phase !== 'game') return;
+  }
   let res = '';
   if (k === 'chat') {
-    if (Math.random() * 100 < clamp(45 + g.stats.social + compatMod() * 2, 10, 95)) { const d = rnd(6, 12); f.att = clamp(f.att + d, 0, 100); res = `Вы отлично поболтали. ${f.name}: +${d}`; if (Math.random() < .3) friendText(f, 'gossip'); }
+    if (Math.random() * 100 < clamp(45 + g.stats.social + compatMod() * 2 + myStat('charm') * 2, 10, 95)) { const d = rnd(6, 12); f.att = clamp(f.att + d, 0, 100); res = `Вы отлично поболтали. ${f.name}: +${d}`; grow('charm', 0.2); if (Math.random() < .3) friendText(f, 'gossip'); }
     else { f.att = clamp(f.att - 3, 0, 100); res = `Разговор не клеился. ${f.name}: −3`; }
   }
   if (k === 'gift') { S.money -= FRIEND_GIFT; f.att = clamp(f.att + 15, 0, 100); res = `Ты угостил ${f.name} кофе с десертом. +15`; if (Math.random() < .5) friendText(f, 'thanks'); }
@@ -44,7 +51,7 @@ export function friendAct(i: number, k: 'chat' | 'ask' | 'gift' | 'secret') {
       log(`👥 ${f.name} отвела глаза и замялась...`, 'b'); save(); renderGame();
       return revealCheat(f.name);
     }
-    const unknown = ['music', 'food', 'movie', 'color', 'type', 'demand'].filter(x => !g.known[x]);
+    const unknown = ['music', 'food', 'movie', 'color', 'type', 'demand', 'wants', 'bday'].filter(x => !g.known[x]);
     if (!unknown.length) res = `«Да ты уже знаешь о ней больше, чем я!» — смеётся ${f.name}.`;
     else if (Math.random() * 100 < clamp(f.att + P.info + 10, 5, 95)) res = `${f.name} рассказала кое-что интересное.` + learn(pick(unknown), `От ${f.name}`);
     else { f.att = clamp(f.att - 4, 0, 100); res = `«А тебе зачем? Ты что, шпион?» — ${f.name} насторожилась. −4`; }

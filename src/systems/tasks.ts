@@ -8,7 +8,10 @@ import { TASKS } from '../data/tasks';
 import { SPECIALS } from '../data/events';
 import { modal } from '../ui/modal';
 import { avatar } from '../ui/avatar';
-import { weddingEnding, finish } from './meta';
+import { weddingEnding, finish, unlock } from './meta';
+import { sfx } from './audio';
+import { scene, TASK_SCENE } from '../ui/scenes';
+import { grow } from '../core/logic';
 
 /* --- Задания этапа --- */
 export function openTask(id: string) {
@@ -32,19 +35,23 @@ export function doTask(i: number) {
   if (S.money < cost || !spend('task')) return;
   S.money -= cost; S.interacted = true; setCUR(null);
   if (o.end) { g.done[id] = true; return finish(o.end); }
+  const label = val(o.l);
+  if (id === 'proposal' && label.includes('крыше') && g.secret === 'heights') unlock('roof');
   const ok = Math.random() * 100 < chance(t.stat, val(o.mod) || 0);
+  if (ok && id === 'wedding' && label.startsWith('Шикарная')) unlock('lavish');
   const lr = learn(o.learn, t.title);
   if (ok) {
     g.done[id] = true;
     if (id === 'wedding') { addRel(t.win.rel); return finish(weddingEnding()); }
     const r = addRel(Math.round(t.win.rel * 0.7)); S.points += t.win.pts; gainXp(3);
     if (t.win.friends) g.friends.forEach(f => f.att = clamp(f.att + t.win.friends, 0, 100));
-    log(`✔ ${t.title}: +${r}%, +${t.win.pts} ⭐`, 'g');
-    modal(`<div class="res">💖</div><h3 class="center">Успех!</h3><p class="center">${t.ok}</p><p class="center">${dl(r)} · +${t.win.pts} ⭐</p>${lr}<button class="btn big" onclick="closeModal()">Дальше</button>`);
+    log(`✔ ${t.title}: +${r}%, +${t.win.pts} ⭐`, 'g'); sfx('good');
+    if (id === 'hobby' || id === 'future') grow('mind', 0.3);
+    modal(`${scene(TASK_SCENE[id]) || '<div class="res">💖</div>'}<h3 class="center">Успех!</h3><p class="center">${t.ok}</p><p class="center">${dl(r)} · +${t.win.pts} ⭐</p>${lr}<button class="btn big" onclick="closeModal()">Дальше</button>`);
   } else {
     addRel(t.lose.rel);
     if (t.lose.friends) g.friends.forEach(f => f.att = clamp(f.att + t.lose.friends, 0, 100));
-    log(`✘ ${t.title}: ${t.lose.rel}%`, 'b');
+    log(`✘ ${t.title}: ${t.lose.rel}%`, 'b'); sfx('bad');
     modal(`<div class="res">💔</div><h3 class="center">Не получилось</h3><p class="center">${t.bad}</p><p class="center">${dl(t.lose.rel)}. Можно попробовать снова.</p>${lr}<button class="btn big" onclick="closeModal()">Ох...</button>`);
   }
   after();
@@ -92,7 +99,7 @@ export function doDream() {
     if (g.dream.step >= 3) {
       g.dream.done = true; const r = addRel(25); S.points += 3; gainXp(10);
       log(`🌟 Мечта «${d.name}» исполнена! +${r}%, +3 ⭐`, 'g');
-      modal(`<div class="res">🌟</div><h3 class="center">Мечта исполнена!</h3><p class="center">«${d.name}» — она не верит своему счастью.<br>${dl(r)}, +3 ⭐</p><button class="btn big" onclick="closeModal()">💕</button>`);
+      modal(`${scene('dream')}<h3 class="center">Мечта исполнена!</h3><p class="center">«${d.name}» — она не верит своему счастью.<br>${dl(r)}, +3 ⭐</p><button class="btn big" onclick="closeModal()">💕</button>`);
     } else { const r = addRel(5); gainXp(2); log(`💭 Шаг мечты «${s.t}» выполнен: +${r}%`, 'g'); document.getElementById('ov')?.remove(); }
   } else { addRel(-2); log(`💭 Шаг «${s.t}» не удался: −2%`, 'b'); document.getElementById('ov')?.remove(); }
   after();
@@ -118,7 +125,7 @@ export function doChange() {
   const from = APPEAR[CH.attr].opts[g.app[CH.attr]], to = APPEAR[CH.attr].opts[CH.v];
   if (Math.random() * 100 < changeChance()) {
     g.app[CH.attr] = CH.v; log(`🪄 ${g.name} согласилась: ${APPEAR[CH.attr].name} — «${to}»`, 'g');
-    modal(`<div class="center">${avatar(g.app, g.rel, 130, g.mood)}</div><h3 class="center">Она согласилась!</h3><p class="center">${APPEAR[CH.attr].name}: ${from} → <b>${to}</b></p><button class="btn big" onclick="closeModal()">💕</button>`);
+    modal(`<div class="center">${avatar(g.app, g.rel, 130, g.mood, g.age)}</div><h3 class="center">Она согласилась!</h3><p class="center">${APPEAR[CH.attr].name}: ${from} → <b>${to}</b></p><button class="btn big" onclick="closeModal()">💕</button>`);
   } else {
     addRel(-2); log(`🪄 ${g.name} отказалась менять «${from}»: −2%`, 'b');
     modal(`<div class="res">🙅‍♀️</div><h3 class="center">Она отказалась</h3><p class="center">«Мне и так нравится!» ${dl(-2)}</p><button class="btn big" onclick="closeModal()">Понятно</button>`);

@@ -1,7 +1,7 @@
 // Работа парня: смены, учёба, повышение
 import { S, save, log } from '../core/state';
 import { clamp, rnd } from '../core/util';
-import { spend, after, gainXp } from '../core/logic';
+import { spend, after, gainXp, grow } from '../core/logic';
 import { JOBS, studyPrice } from '../data/career';
 import { modal } from '../ui/modal';
 import { bossText } from './phone';
@@ -21,7 +21,7 @@ export function actWork() {
 export function actStudy() {
   const p = studyPrice(S.job.lvl);
   if (S.money < p || S.job.lvl >= JOBS.length - 1 || !spend('study')) return;
-  S.money -= p; S.job.xp += 2; gainXp(1);
+  S.money -= p; S.job.xp += 2; gainXp(1); grow('mind', 0.5);
   log(`📚 Курсы повышения квалификации: −${p}$, опыт работы +2`);
   tryPromote();
   after();

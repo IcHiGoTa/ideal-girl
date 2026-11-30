@@ -1,4 +1,4 @@
-// Главный экран игры: карточка девушки, вкладки и телефон
+﻿// Главный экран игры: карточка девушки, вкладки и телефон
 import { S, G, UI, loadMeta } from '../core/state';
 import { cap } from '../core/util';
 import { matchInfo, inAge, compat, factVal, dream, changeChance, friendsAvail, canDo, whyNot, costTag, rank } from '../core/logic';
@@ -16,8 +16,18 @@ import { tick, clock, dayPart } from '../systems/day';
 import { bestOpt, fmtMin } from '../systems/phone';
 import { hms } from '../core/util';
 import { giftPrice } from '../systems/actions';
-import { SELF_PRICE, WARDROBE_PRICE } from '../systems/selfcare';
+import { SELF_PRICE, WARDROBE_PRICE, lookDraft, lookCost } from '../systems/selfcare';
 import { FRIEND_GIFT } from '../systems/friends';
+import { audioBtns } from '../systems/audio';
+import { tip, tipRehighlight } from '../systems/tutorial';
+import { isYan } from '../systems/yandere';
+import { isBday } from '../systems/birthday';
+import { guyAvatar, beardNow } from './guy';
+import { GUY_HAIR, GUY_HAIRC, BEARD, HAIRCUT_PRICE, DYE_PRICE } from '../data/guy';
+import { arcBanner, arcBlocks, arcBlockWhy } from '../systems/arcs';
+import { diff, myStat, unmetWants } from '../core/logic';
+import { MYSTAT, REL_FRIEND, WEAR } from '../data/career';
+import type { MyStat } from '../types';
 
 const DEV = import.meta.env.DEV || location.hash === '#dev';
 
@@ -38,25 +48,33 @@ export function renderGame() {
     <div class="hud">
       <span>📅 День ${S.day}</span>
       <span title="Игровое время">${dayPart()} · ${clock()}</span>
-      <span>💰 ${S.money}$</span>
+      <span>💰 ${S.money}$</span>${S.debt > 0 ? `<span title="Кредит: списывается по 200$ в день">💳 −${S.debt}$</span>` : ''}
       <span title="Энергия: +1 каждый реальный час">⚡ ${S.energy}/${MAX_ENERGY}</span>
       <span title="Очки прокачки: улучшать её характеристики или просить изменить внешность">⭐ ${S.points}</span>
       <span title="Твой ранг опыта">${RANKS[rank()].ic} ${RANKS[rank()].n}</span>
     </div>
     <div class="row">
+      ${audioBtns()}
       <button class="btn sm ${S.hour >= 22 ? '' : 'ghost'}" onclick="sleep()">🌙 Лечь спать</button>
       <button class="btn ghost sm" onclick="toMenu()">Меню</button>
     </div>
   </header>
   <main id="game" class="game3">
     <aside class="panel girlcard">
-      <div class="center">${avatar(g.app, g.rel, 170, g.mood)}</div>
-      <div class="name center">${g.name}, ${g.age}</div>
-      <div class="center"><small>${ETHNIC[g.app.ethnic].n} · ${APPEAR.style.opts[g.app.style]} · вместе ${S.day - g.since + 1} дн.</small></div>
+      <div class="gc-head">
+        <div class="center gc-ava">${avatar(g.app, g.rel, 170, g.mood, g.age)}</div>
+        <div class="gc-info">
+          <div class="name center">${g.name}, ${g.age}</div>
+          <div class="center"><small>${ETHNIC[g.app.ethnic].n} · ${APPEAR.style.opts[g.app.style]} · вместе ${S.day - g.since + 1} дн.</small></div>
+          <div class="center" style="margin-top:6px"><span class="pill diff-${S.diff}" title="${diff().d}">${diff().ic} ${diff().n} · ${diff().sub}</span></div>
+        </div>
+      </div>
       <div class="mood" title="${md.d}">${md.ic} <b>${md.n}</b><small>${md.d}</small></div>
       <div class="bubble">«${S.quote}»</div>
       <div class="relrow"><b>💖 Отношения</b><span>${g.rel}% · ${TIERS[t]}</span></div>
       <div class="bar"><i style="width:${g.rel / MAX_REL * 100}%"></i></div>
+      ${unmetWants().length && g.rel >= REL_FRIEND - 10 ? `<div class="fz" title="Пока ты не дотягиваешь до её ожиданий, отношения не поднимутся выше ${REL_FRIEND}%">🧊 Френдзона до ${REL_FRIEND}% — ${g.known.wants ? 'подтяни: ' + unmetWants().map(([k, v]) => `${MYSTAT[k].ic} ${myStat(k)}/${v}`).join(', ') : 'ей чего-то в тебе не хватает'}</div>` : ''}
+      ${isYan() ? `<div class="relrow obsess" style="margin-top:8px" title="Ревность. Флирт с подругами, игнор и грубость её поднимают, внимание — успокаивает. На 100% — плохой финал."><b>💢 Ревность</b><span>${g.obsess}%</span></div><div class="bar red"><i style="width:${g.obsess}%"></i></div>` : ''}
       <div class="relrow" style="margin-top:8px" title="Сколько реальных минут она ждёт ответа на сообщение. Каждый игнор уменьшает терпение и увеличивает обиду. 3 ответа вовремя подряд прощают один игнор."><span>📱 Терпение: <b>${fmtMin(g.patience)}</b></span><small>${g.ignores ? `игноров: ${g.ignores}` : 'без игноров'}</small></div>
       <div class="relrow" style="margin-top:6px"><span>Этап: <b>${st.name}</b></span><small>${g.stage + 1}/6</small></div>
       <div class="stages">${STAGES.map((s, i) => `<div class="${i < g.stage ? 'done' : i === g.stage ? 'cur' : ''}" title="${s.name}"></div>`).join('')}</div>
@@ -70,14 +88,16 @@ export function renderGame() {
       ${UI.tab === 'girl' ? tabGirl() : UI.tab === 'me' ? tabMe() : UI.tab === 'friends' ? tabFriends() : tabDiary()}
     </section>
 
-    <aside class="phone">${phone(unread)}</aside>
-  </main>`;
+    <aside class="phone ${UI.phoneOpen ? 'open' : ''}">${phone(unread)}</aside>
+  </main>
+  ${phoneFab(unread)}`;
   scrollChat();
+  tipRehighlight();
   tick();
 }
 
 const tabBtn = (id: typeof UI.tab, label: string) => `<button class="tab ${UI.tab === id ? 'on' : ''}" onclick="setTab('${id}')">${label}</button>`;
-export function setTab(id: typeof UI.tab) { UI.tab = id; renderGame(); }
+export function setTab(id: typeof UI.tab) { UI.tab = id; renderGame(); if (id !== 'girl') tip(id); }
 
 /* ---------- Вкладка «Она» ---------- */
 function tabGirl() {
@@ -92,6 +112,10 @@ function tabGirl() {
   const pf = (label: string, f: string) =>
     `<span>${label}</span>${g.known[f] ? `<span>${cap(factVal(f))}</span>` : '<span class="unk">??? — узнай у неё или друзей</span>'}`;
   return `
+    ${arcBanner()}
+    ${isBday() ? `<section class="panel bday"><div class="row" style="justify-content:space-between">
+      <div><h3>🎂 Сегодня день рождения ${g.name}!</h3><small>Поздравь её до конца дня — иначе будет обида. Лучший подарок связан с её любимыми вещами (★).</small></div>
+      <button class="btn" onclick="openBday()">Поздравить</button></div></section>` : ''}
     <section class="panel">
       <div class="row" style="justify-content:space-between"><h3>Этап: ${st.name}</h3>
         <span class="pill">${g.stage < 5 ? `Для перехода: все задания + ${st.need}% отношений` : 'Финал!'}</span></div>
@@ -104,8 +128,8 @@ function tabGirl() {
 
     <section class="panel"><h3>Действия</h3>
       <div class="actions">
-        ${act('actTalk()', '💬', 'Поговорить', `${costTag('talk')} · ответ под её настроение`, 'talk')}
-        ${act('actDate()', '🌹', 'Свидание', `${costTag('date')} · место, образ, тема`, 'date')}
+        ${act('actTalk()', '💬', 'Поговорить', `${costTag('talk')} · ответ под её настроение`, 'talk', arcBlocks(), arcBlocks() ? arcBlockWhy() : '')}
+        ${act('actDate()', '🌹', 'Свидание', `${costTag('date')} · место, образ, тема`, 'date', arcBlocks(), arcBlocks() ? arcBlockWhy() : '')}
         ${act('actGift()', '🎁', 'Подарок', `${giftPrice()}$ · ${costTag('gift')}`, 'gift', S.money < giftPrice(), 'не хватает денег')}
         ${act('actWork()', '💼', 'Работать', `+${JOBS[S.job.lvl].pay}$ · ${costTag('work')}`, 'work')}
         ${g.stage >= 1 && !g.dream.done ? act('openDream()', '💭', 'Помочь с мечтой', `${d.steps[g.dream.step].t} · ${costTag('dream')}`, 'dream') : ''}
@@ -121,7 +145,7 @@ function tabGirl() {
             <span>Типаж</span><span>${ETHNIC[g.app.ethnic].n}</span>
             <span>Хобби</span><span>${cap(g.hobby)}</span>
             ${pf('Музыка', 'music')}${pf('Еда', 'food')}${pf('Кино', 'movie')}${pf('Цвет', 'color')}
-            ${pf('Ей нравятся', 'type')}${pf('Запросы', 'demand')}${pf('Секрет', 'secret')}
+            ${pf('Ей нравятся', 'type')}${pf('Ждёт от тебя', 'wants')}${pf('Запросы', 'demand')}${pf('День рождения', 'bday')}${pf('Секрет', 'secret')}
           </div></div>
         <div class="sect"><h4>Мечта</h4>
           ${g.stage < 1 ? '<small>💭 Она пока не рассказала о своей мечте. Узнаешь на этапе «Свидания».</small>'
@@ -152,7 +176,27 @@ function tabMe() {
   const r = rank(), nr = RANKS[r + 1], meta = loadMeta();
   const okJob = j.lvl >= g.demand;
   const sp = studyPrice(j.lvl);
+  const wantRow = (k: MyStat) => {
+    const v = myStat(k), w = g.wants?.[k], known = g.known.wants, s = MYSTAT[k];
+    const need = w && known ? `<small class="${v >= w ? 'pos' : 'neg'}">она ждёт ${w}+ ${v >= w ? '✔' : '✘'}</small>` : w ? '<small class="unk">её ожидание: ???</small>' : known ? '<small>ей не важно</small>' : '';
+    return `<div class="relrow"><span>${s.ic} ${s.n} <b>${v}/10</b></span>${need}</div><div class="bar s"><i style="width:${v * 10}%"></i></div><small>${s.how}</small>`;
+  };
+  const nextWear = WEAR[m.wear];
   return `
+    <section class="panel me-card">
+      <div class="me-ava">${guyAvatar(m, 130, S.day)}</div>
+      <div class="me-stats">
+        <h3>🧍 Твои характеристики</h3>
+        ${(['look', 'charm', 'mind'] as MyStat[]).map(wantRow).join('')}
+        ${unmetWants().length ? `<p class="fz">🧊 Пока ты не дотягиваешь до её ожиданий, отношения не поднимутся выше ${REL_FRIEND}%.${g.known.wants ? '' : ' Узнай, чего она ждёт, — у неё или у подруг.'}</p>` : g.known.wants ? '<p class="pos">✔ Ты полностью в её вкусе.</p>' : ''}
+        <div class="actions" style="margin-top:10px">
+          ${act("selfAct('read')", '📖', 'Читать книги', `ум +0.5 · ${costTag('read')}`, 'read')}
+          ${act("selfAct('party')", '🎤', 'Тусовка, стендап', `${SELF_PRICE.party}$ · обаяние +0.6 · ${costTag('party')}`, 'party', S.money < SELF_PRICE.party, 'не хватает денег')}
+          ${nextWear?.price ? act('wearUp()', '🛍️', `Гардероб: «${WEAR[m.wear + 1].n}»`, `${nextWear.price}$ · внешность +1 · ${costTag('shop')}`, 'shop', S.money < nextWear.price, 'не хватает денег') : ''}
+        </div>
+      </div>
+    </section>
+    ${lookPanel()}
     <div class="two">
       <section class="panel"><h3>${job.ic} Работа</h3>
         <div class="relrow"><span>Должность</span><b>${job.n}</b></div>
@@ -208,6 +252,42 @@ function tabMe() {
     </section>`;
 }
 
+/** Образ: причёска, цвет волос, борода */
+function lookPanel() {
+  const m = S.me, now = beardNow(m, S.day), d = lookDraft(), c = lookCost(d);
+  const growing = m.beard !== now ? ` · растёт, ещё ${Math.max(1, BEARD[m.beard].days - (S.day - m.beardFrom))} дн.` : '';
+  // примерка: стрелка «было» → «станет»; бороду показываем уже отросшей
+  const preview = { ...m, hair: d.hair, hairC: d.hairC, beard: d.beard, beardFrom: c.beard ? -999 : m.beardFrom };
+  const changed = c.hair || c.color || c.beard;
+  const can = !c.money || canDo('barber'), rich = S.money >= c.money;
+  const mark = (cur: string, mine: string, k: string) => `${cur === k ? 'on' : ''} ${mine === k && cur !== k ? 'was' : ''}`;
+  const parts = [c.hair && `стрижка ${HAIRCUT_PRICE}$`, c.color && `покраска ${DYE_PRICE}$`, c.beard && (d.beard === 'none' ? 'побриться' : `борода — отрастёт за ${BEARD[d.beard].days} дн.`)].filter(Boolean);
+  return `<section class="panel"><h3>💈 Образ</h3>
+    <div class="look">
+      <div class="look-prev">
+        ${changed ? `<div class="look-cmp"><div>${guyAvatar(m, 90, S.day)}<small>сейчас</small></div><span>→</span><div>${guyAvatar(preview, 90, S.day)}<small>примерка</small></div></div>`
+          : `<div class="look-cmp"><div>${guyAvatar(m, 90, S.day)}<small>сейчас</small></div></div>`}
+        ${changed ? `<p>${parts.join(' · ')}${c.money ? ` · ${costTag('barber')}` : ''}</p>
+          <div class="row">
+            <button class="btn sm" ${can && rich ? '' : 'disabled'} onclick="applyLook()">✔ Подтвердить${c.money ? ` · ${c.money}$` : ''}</button>
+            <button class="btn sm ghost" onclick="resetLook()">✖ Отмена</button>
+          </div>
+          ${!rich ? '<small class="neg">не хватает денег</small>' : !can ? `<small class="neg">${whyNot('barber')}</small>` : ''}`
+          : '<small>Выбирай варианты причёски, цвета и бороды — это бесплатная примерка. Платишь, только когда подтвердишь.</small>'}
+      </div>
+      <div class="look-opts">
+        <div class="lbl">Причёска — ${HAIRCUT_PRICE}$</div>
+        <div class="chips">${Object.entries(GUY_HAIR).map(([k, n]) => `<span class="chip ${mark(d.hair, m.hair, k)}" onclick="tryLook('hair','${k}')">${n}</span>`).join('')}</div>
+        <div class="lbl" style="margin-top:10px">Цвет волос — ${DYE_PRICE}$</div>
+        <div class="chips">${Object.entries(GUY_HAIRC).map(([k, v]) => `<span class="chip ${mark(d.hairC, m.hairC, k)}" onclick="tryLook('hairC','${k}')"><i class="dot" style="background:${v.c}"></i>${v.n}</span>`).join('')}</div>
+        <div class="lbl" style="margin-top:10px">Борода и усы — бесплатно, но отрастают не сразу: ${BEARD[m.beard].n.toLowerCase()}${growing}</div>
+        <div class="chips">${Object.entries(BEARD).map(([k, v]) => `<span class="chip ${mark(d.beard, m.beard, k)}" onclick="tryLook('beard','${k}')">${v.n}${v.days > 1 ? ` · ${v.days} дн.` : ''}</span>`).join('')}</div>
+        <small>Стрижка и покраска вместе — один поход в барбершоп.</small>
+      </div>
+    </div>
+  </section>`;
+}
+
 /* ---------- Вкладка «Друзья» ---------- */
 function tabFriends() {
   const g = G(), canF = canDo('friend');
@@ -245,8 +325,14 @@ function tabDiary() {
 }
 
 /* ---------- Телефон ---------- */
+/** На узком экране телефон прячется за плавающей кнопкой и открывается поверх всего */
+export function togglePhone(open: boolean) { UI.phoneOpen = open; renderGame(); }
+function phoneFab(unread: number) {
+  const waits = S.phone.chats.some(c => c.wait);
+  return `<button class="ph-fab ${waits ? 'wait' : ''}" onclick="togglePhone(true)" aria-label="Телефон">📱${unread ? `<span class="ph-badge">${unread}</span>` : waits ? '<span class="ph-badge wait">⏳</span>' : ''}</button>`;
+}
 function phone(unread: number) {
-  const top = `<div class="ph-top"><span>${clock()}</span><span>${unread ? `💬 ${unread}` : ''} 📶 🔋</span></div>`;
+  const top = `<div class="ph-top"><span>${clock()}</span><span>${unread ? `💬 ${unread}` : ''} 📶 🔋</span><button class="ph-close" onclick="togglePhone(false)" aria-label="Закрыть">✕</button></div>`;
   const c = UI.chat && S.phone.chats.find(x => x.id === UI.chat);
   if (!c) {
     return `<div class="ph">${top}<div class="ph-title">Сообщения</div>

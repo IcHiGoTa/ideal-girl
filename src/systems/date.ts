@@ -1,7 +1,10 @@
 // Свидание из трёх выборов: место, образ, тема разговора
 import { S, G, log } from '../core/state';
 import { rnd, dl } from '../core/util';
-import { spend, canDo, whyNot, costTag, after, chance, addRel, learn, price, gainXp } from '../core/logic';
+import { spend, canDo, whyNot, costTag, after, chance, addRel, learn, price, gainXp, grow } from '../core/logic';
+import { jealous, calm } from './yandere';
+import { tip } from './tutorial';
+import { arcBlocks } from './arcs';
 import { datePlaces, dateOutfits, dateTopics, type DatePart } from '../data/date';
 import { toneAdj, MOODS } from '../data/moods';
 import { modal } from '../ui/modal';
@@ -9,9 +12,10 @@ import { modal } from '../ui/modal';
 let D: { places: DatePart[]; outfits: DatePart[]; topics: DatePart[]; p: number; o: number; t: number } | null = null;
 
 export function actDate() {
+  if (arcBlocks()) return;
   const g = G();
   D = { places: datePlaces(g), outfits: dateOutfits(g), topics: dateTopics(g), p: 0, o: 0, t: 0 };
-  drawDate();
+  drawDate(); tip('date');
 }
 export function datePick(k: 'p' | 'o' | 't', i: number) { if (D) { D[k] = i; drawDate(); } }
 
@@ -45,11 +49,13 @@ export function goDate() {
   let r: number, head: string;
   if (Math.random() * 100 < c) {
     r = addRel(rnd(4, 7) + Math.floor(g.stats.look / 8) + (partMod(p) + partMod(o) + partMod(t) >= 25 ? 3 : 0));
-    head = '💖 Свидание удалось!'; gainXp(2);
+    head = '💖 Свидание удалось!'; gainXp(2); grow('charm', 0.3); calm(10);
     log(`🌹 Свидание (${p.l}) удалось: +${r}%`, 'g');
   } else {
     r = addRel(-3); head = '😕 Свидание не задалось';
     log(`🌹 Свидание (${p.l}) не задалось: −3%`, 'b');
+    jealous(8, 'неудачное свидание');
+    if (S.phase !== 'game') return;
   }
   modal(`<h3 class="center">${head}</h3>${verdict(p)}${verdict(o)}${verdict(t)}
     <p class="center">Отношения: ${dl(r)}</p>${learned}<button class="btn big" onclick="closeModal()">Дальше</button>`);

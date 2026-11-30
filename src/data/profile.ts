@@ -8,7 +8,7 @@ export const COLORS  = ['красный','чёрный','розовый','бел
 
 export const FACTS: Record<string, string> = {
   music: 'Любимая музыка', food: 'Любимая еда', movie: 'Любимое кино', color: 'Любимый цвет',
-  type: 'Её типаж парней', demand: 'Её запросы', secret: 'Секрет',
+  type: 'Её типаж парней', demand: 'Её запросы', wants: 'Чего она ждёт от парня', bday: 'День рождения', secret: 'Секрет',
 };
 
 export const SECRETS: { id: string; t: string; talk: string; ok: string }[] = [

@@ -1,5 +1,7 @@
 // Настроение девушки: меняется каждый день и от событий
 import type { MoodId, Tone } from '../types';
+import { S } from '../core/state';
+import { DIFF } from './difficulty';
 
 export const MOODS: Record<MoodId, { n: string; ic: string; mod: number; tones: Partial<Record<Tone, number>>; d: string }> = {
   happy:    { n: 'Радостная',    ic: '😊', mod: 5,   tones: { joke: 2, romance: 2, flirt: 1 },                 d: 'Всё в радость. Хорошо заходят шутки и нежность.' },
@@ -19,6 +21,9 @@ export function rollMood(tierN: number): MoodId {
     ['happy', 3], ['playful', 2], ['romantic', 0.6 + tierN * 0.6], ['tired', 2],
     ['sad', Math.max(0.4, 1.6 - tierN * 0.25)], ['angry', Math.max(0.3, 1.6 - tierN * 0.25)],
   ];
+  // характер по сложности: цундэрэ чаще злится, дэрэдэрэ чаще радуется
+  const bias = S ? DIFF[S.diff || 'normal'].mood : {};
+  for (const p of w) p[1] *= bias[p[0]] ?? 1;
   let r = Math.random() * w.reduce((a, [, x]) => a + x, 0);
   for (const [m, x] of w) { r -= x; if (r <= 0) return m; }
   return 'happy';

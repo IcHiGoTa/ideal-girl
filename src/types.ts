@@ -32,9 +32,23 @@ export interface Girl {
   ignores: number;           // сколько раз ты не ответил вовремя (растёт штраф)
   onTime: number;            // ответов вовремя подряд (каждые 3 прощают один игнор)
   patience: number;          // сколько реальных минут она ждёт ответа
+  wants: Partial<Record<MyStat, number>>;   // её ожидания к парню (из 10): не дотягиваешь — френдзона
+  bday: number;              // игровой день её дня рождения
+  bdayDone: boolean;         // поздравил
+  bdayPrep?: boolean;        // знал о дне рождения заранее
+  obsess: number;            // ревность яндэрэ 0..100 (на 100 — плохой финал)
+  nextChange: number;        // день, когда она в следующий раз изменится
 }
 
-export interface Me { fit: number; style: string; groom: number }
+/** Характеристики парня, из 10 */
+export type MyStat = 'look' | 'charm' | 'mind';
+export type DiffId = 'easy' | 'normal' | 'hard' | 'extreme';
+
+export interface Me {
+  fit: number; style: string; groom: number; charm: number; mind: number; wear: number;
+  hair: string; hairC: string;           // причёска и цвет волос
+  beard: string; beardFrom: number;      // борода/усы и день, когда начал отращивать
+}
 export interface Job { lvl: number; xp: number; perf: number; lastWork: number }
 export interface LogEntry { d: number; text: string; cls: string }
 
@@ -59,7 +73,13 @@ export interface State {
   girl: Girl;
   special: { i: number; left: number } | null;
   log: LogEntry[];
-  phone: { chats: Chat[]; nextAt: number };
+  phone: { chats: Chat[]; nextAt: number; recent: string[] };
+  diff: DiffId;
+  lifeSeen?: string[];       // какие неожиданные события уже были (чтобы не повторялись)
+  /** Сюжетное событие на несколько дней (авария, молчание, отец против) */
+  arc?: { id: 'accident' | 'silence' | 'father'; day: number; step: number; need?: number; with?: string; innocent?: boolean; used?: string[] } | null;
+  arcsSeen?: string[];
+  debt?: number;             // кредит: списывается каждый день
   diary: DiaryEntry[];
   dayStartRel: number;
   cnt: Record<string, number>;
@@ -98,5 +118,5 @@ export interface DialogOpt {
 export interface Dialog { q: string; opts: DialogOpt[] }
 
 export interface Setup {
-  agency: boolean; left: number; stats: Stats; prefs: Record<string, string>;
+  agency: boolean; left: number; stats: Stats; prefs: Record<string, string>; diff: DiffId;
 }

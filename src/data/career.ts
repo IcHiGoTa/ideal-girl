@@ -12,6 +12,17 @@ export const JOBS: { n: string; pay: number; need: number; ic: string }[] = [
 ];
 export const studyPrice = (lvl: number) => 60 + lvl * 40;
 
+/** Твои характеристики (из 10) */
+export const MYSTAT: Record<'look' | 'charm' | 'mind', { n: string; ic: string; how: string }> = {
+  look:  { n: 'Внешность', ic: '😎', how: 'ухоженность, форма и гардероб' },
+  charm: { n: 'Обаяние',   ic: '💬', how: 'удачные разговоры, свидания, тусовки' },
+  mind:  { n: 'Ум',        ic: '🧠', how: 'книги, курсы, интересные разговоры' },
+};
+/** Если ты не дотягиваешь до её ожиданий — дальше дружбы не пойдёт */
+export const REL_FRIEND = 60;
+/** Гардероб: уровень → цена следующего */
+export const WEAR = [{ n: 'Обычный', price: 300 }, { n: 'Хороший', price: 700 }, { n: 'Дорогой', price: 0 }];
+
 /** Ранги опыта парня — копятся за всю карьеру, переходят от девушки к девушке */
 export const RANKS: { n: string; xp: number; ic: string; perk: string }[] = [
   { n: 'Изгой',        xp: 0,   ic: '🥴', perk: 'Пока никаких бонусов. Учись на ошибках.' },

@@ -20,5 +20,6 @@ export const COST = {
   talk: [1, 1], gift: [1, 1], date: [2, 3], task: [2, 3], work: [2, 8], study: [1, 3],
   gym: [1, 2], cardio: [1, 1], barber: [1, 1], skin: [1, 1], wardrobe: [1, 2],
   friend: [1, 1], dream: [2, 3], special: [1, 2],
+  read: [1, 2], party: [1, 3], shop: [1, 2],
 } as const;
 export type CostKey = keyof typeof COST;

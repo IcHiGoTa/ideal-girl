@@ -15,7 +15,12 @@ import { breakup } from './lifecycle';
 import { friendsDaily } from './friends';
 import { phoneHours, herMorning, friendText, bossText, phoneReal } from './phone';
 import { maybeLife } from './life';
-import { checkAch } from './meta';
+import { checkAch, unlock } from './meta';
+import { jealous, calm } from './yandere';
+import { bdayMorning, bdayNight } from './birthday';
+import { evolve } from './evolve';
+import { arcDaily, arcSilent } from './arcs';
+import { diff } from '../core/logic';
 
 /* --- энергия (реальное время) --- */
 /** Каждую секунду: восстановление энергии и таймер */
@@ -62,8 +67,10 @@ export function newDay() {
   writeDiary();
 
   // внимание и рутина
-  if (!S.interacted) { addRel(-5); log(`${g.name} весь день ждала от тебя внимания: −5%`, 'b'); }
-  else if (g.rel > 60) addRel(-1);
+  if (!S.interacted) { addRel(-5); log(`${g.name} весь день ждала от тебя внимания`, 'b'); jealous(25, 'целый день без тебя'); }
+  else { if (g.rel > 60) addRel(-1); calm(5); }
+  if (S.phase !== 'game') return;
+  bdayNight();
   S.me.groom = Math.max(0, S.me.groom - 4);
   friendsDaily();
 
@@ -73,6 +80,7 @@ export function newDay() {
     if (j.perf <= 0 && j.lvl > 0) {
       j.lvl--; j.perf = 40; j.xp = 0;
       log(`📉 Тебя понизили до «${JOBS[j.lvl].n}» — слишком много прогулов`, 'b');
+      unlock('demoted');
       bossText(`Мы вынуждены перевести тебя на должность «${JOBS[j.lvl].n}». Прогулы недопустимы.`);
     } else if (j.perf <= 25) bossText('Ты где пропадаешь? Ещё пара прогулов — и поговорим о понижении.');
   }
@@ -96,7 +104,9 @@ export function newDay() {
 
   if (S.special) { S.special.left--; if (S.special.left <= 0) { log(`Особое задание «${SPECIALS[S.special.i].t}» упущено`, 'b'); S.special = null; } }
   if (!S.special && S.day > 2 && Math.random() < .35) { S.special = { i: rnd(0, SPECIALS.length - 1), left: 2 }; log(`⭐ Появилось особое задание: ${SPECIALS[S.special.i].t}`, 'g'); }
-  if (Math.random() < 0.45) herMorning();
+  if (!bdayMorning() && !arcSilent() && Math.random() < 0.45) herMorning();
+  if (S.day >= g.nextChange) evolve();
+  arcDaily();
 
   if (g.rel <= 0) return breakup(false);
   newQuote(); checkAch(); save(); renderGame();
@@ -118,7 +128,8 @@ function writeDiary() {
 
 /* --- измена --- */
 function cheatDaily() {
-  const g = G(), c = g.cheat;
+  const g = G(), c = g.cheat, k = diff().cheat;
+  if (!k) return;   // яндэрэ не изменяет
   if (!c.happened) {
     let d = g.rel > 90 ? -4 : -1;
     if (g.rel < 45) d += (45 - g.rel) / 5;
@@ -127,8 +138,8 @@ function cheatDaily() {
     if (S.job.lvl < g.demand) d += 1;
     if (g.mood === 'angry') d += 1;
     if (c.forgiven) d += 1;
-    c.risk = clamp(Math.round(c.risk + d), 0, 100);
-    if (Math.random() < Math.max(0, c.risk - 25) / 300) {
+    c.risk = clamp(Math.round(c.risk + (d > 0 ? d * k : d)), 0, 100);
+    if (Math.random() < Math.max(0, c.risk - 25) / 300 * k) {
       c.happened = true; c.day = S.day;
       c.with = g.secret === 'ex' ? 'с бывшим' : pick(CHEAT_WITH);
     }

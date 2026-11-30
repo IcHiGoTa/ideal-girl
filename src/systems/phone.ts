@@ -3,10 +3,15 @@
 // тем сильнее падают отношения и тем меньше она готова ждать.
 import { S, G, UI, save, log } from '../core/state';
 import { clamp, pick, rnd } from '../core/util';
-import { addRel, after, gainXp, rank } from '../core/logic';
+import { addRel, after, gainXp, rank, diff, grow } from '../core/logic';
+import { jealous, calm } from './yandere';
+import { tip } from './tutorial';
+import { sfx } from './audio';
+import { voice } from '../data/voice';
+import { arcSilent } from './arcs';
 import { herMessage, MORNING, IGNORED, LATE } from '../data/phone';
 import { toneAdj, MOODS } from '../data/moods';
-import { PATIENCE_START, PATIENCE_MIN, PATIENCE_STEP, MSG_EVERY, QUIET } from '../data/config';
+import { PATIENCE_MIN, PATIENCE_STEP, MSG_EVERY, QUIET } from '../data/config';
 import { renderGame } from '../ui/game';
 import { toast } from '../ui/modal';
 import { revealCheat } from './life';
@@ -37,21 +42,32 @@ const interval = () => rnd(MSG_EVERY[0], MSG_EVERY[1]) * MIN;
 function morning(t: number) { const d = new Date(t); d.setHours(QUIET[1], rnd(0, 59), 0, 0); if (d.getTime() <= t) d.setDate(d.getDate() + 1); return d.getTime(); }
 
 /** Она пишет сама. at — когда отправлено (для догоняющей обработки). */
-function herText(m = herMessage(G()), at = Date.now()) {
-  const c = herChat(); if (c.wait && !c.wait.late) return false;
+function herText(m?: ReturnType<typeof herMessage>, at = Date.now()) {
+  const c = herChat(); if ((c.wait && !c.wait.late) || arcSilent()) return false;
+  // не повторяться: берём сообщение, которого не было среди последних
+  if (!m) { for (let i = 0; i < 10; i++) { m = herMessage(G()); if (!S.phone.recent.includes(m.t)) break; } }
+  S.phone.recent = [m.t, ...S.phone.recent].slice(0, 20);
   push(c, m.t);
   c.wait = { opts: m.opts, sent: at, until: at + G().patience * MIN };
+  if (at > Date.now() - 5000) { sfx('msg'); tip('phone'); }
   return true;
 }
 export function herMorning() { herText(pick(MORNING)(G())); }
+/** Она пишет конкретное сообщение (новости, день рождения) */
+export function herSay(t: string, opts: PhoneOpt[]) {
+  const c = herChat();
+  if (c.wait && !c.wait.late) { push(c, t); return; }   // уже ждёт ответа — просто ещё одно сообщение
+  herText({ t, opts });
+}
 
 /** Не ответил вовремя: обида, падают отношения и настроение, терпение уменьшается */
 function offend(c: Chat) {
   const g = G(), w = c.wait;
   w.late = true;
   g.ignores++; g.onTime = 0;
-  const pen = Math.min(20, 3 + g.ignores * 2);
+  const pen = Math.round(Math.min(20, 3 + g.ignores * 2) * diff().loss);
   g.rel = clamp(g.rel - pen, 0, 169);
+  jealous(30, 'ты не ответил на сообщение');
   g.mood = Math.random() < 0.6 ? 'angry' : 'sad';
   g.patience = Math.max(PATIENCE_MIN, g.patience - PATIENCE_STEP);
   push(c, pick(IGNORED[Math.min(2, Math.floor((g.ignores - 1) / 2))]));
@@ -67,6 +83,7 @@ export function phoneReal(): boolean {
   let changed = false;
   if (c?.wait && !c.wait.late && c.wait.until && nowMs > c.wait.until) {
     const pen = offend(c); changed = true;
+    if (S.phase !== 'game') return false;
     toast(`😠 ${G().name} обиделась, что ты не ответил: −${pen}%`);
     if (G().rel <= 0) { breakup(false); return false; }
   }
@@ -87,7 +104,7 @@ export function phoneCatchUp() {
   // сначала — уже висящее сообщение
   const c0 = S.phone.chats.find(x => x.id === 'her');
   if (c0?.wait && !c0.wait.late && c0.wait.until && nowMs > c0.wait.until) { total += offend(c0); n++; }
-  while (t <= nowMs && n < 4 && guard++ < 50) {
+  while (t <= nowMs && n < 4 && guard++ < 50 && S.phase === 'game') {
     if (isQuiet(t)) { t = morning(t); continue; }
     if (herText(undefined, t)) {
       const w = herChat().wait;
@@ -95,6 +112,7 @@ export function phoneCatchUp() {
     }
     t += interval();
   }
+  if (S.phase !== 'game') return;
   S.phone.nextAt = Math.max(t, nowMs + 5 * MIN);
   if (n) {
     const times = `${n} ${n >= 2 && n <= 4 ? 'раза' : 'раз'}`;
@@ -112,7 +130,8 @@ export function phoneHours(h: number) {
 }
 
 /** Сообщение от подруги/друга */
-export function friendText(f: Friend, kind: 'cheat' | 'gossip' | 'thanks') {
+export function friendText(f: Friend, kind: 'cheat' | 'gossip' | 'thanks' | 'bday') {
+  if (kind === 'bday') { push(chat('f_' + f.name, f.name, '👤'), `Пс! Завтра у ${G().name} день рождения 🎂 Не вздумай забыть! Она обожает ${G().known.color ? 'всё ' + G().color + 'ое... ну, ты понял' : 'сюрпризы'}.`); sfx('msg'); return; }
   const c = chat('f_' + f.name, f.name, '👤');
   if (kind === 'cheat') {
     if (c.wait) return;
@@ -165,13 +184,15 @@ export function reply(id: string, i: number) {
       push(c, pick(LATE));
       if (base > 0) push(c, o.say);
     } else {
-      push(c, o.say);
+      push(c, voice(o.say, g, base >= 0 ? 'pos' : 'neg'));
       g.onTime++;
-      g.patience = Math.min(PATIENCE_START, g.patience + 5);
+      g.patience = Math.min(diff().patience, g.patience + 5);
+      calm(3);
       if (g.onTime >= 3 && g.ignores > 0) { g.ignores--; g.onTime = 0; log(`📱 ${g.name} оттаивает: ты стабильно отвечаешь вовремя`, 'g'); }
     }
     const r = addRel(base);
-    if (r < 0) { g.bad++; S.cnt.bad = (S.cnt.bad || 0) + 1; } else if (r > 2) gainXp(1);
+    if (r < 0) { g.bad++; S.cnt.bad = (S.cnt.bad || 0) + 1; jealous(10, 'холодный ответ'); if (S.phase !== 'game') return; }
+    else if (r > 2) { gainXp(1); grow('charm', 0.1); }
     if (o.rel > 0) S.interacted = true;
     log(`📱 «${o.l}»${w.late ? ' (поздно)' : ''} → ${r > 0 ? '+' : ''}${r}%`, r > 0 ? 'g' : r < 0 ? 'b' : 'n');
     return after();

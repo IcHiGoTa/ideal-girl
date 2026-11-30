@@ -9,15 +9,40 @@ export const STATS: { id: StatId; name: string; icon: string; desc: string }[] =
 ];
 export const STATNAME = Object.fromEntries(STATS.map(s => [s.id, s.icon + ' ' + s.name])) as Record<StatId, string>;
 
-export const ETHNIC: Record<string, { n: string; skin: string; sh: string; names: string[] }> = {
-  slavic:   { n: 'Славянка',    skin: '#f8dcc8', sh: '#eebfa6', names: ['Аня','Лиза','Маша','Катя','Соня','Вика','Алина','Даша','Полина','Настя','Варя','Лера'] },
-  asian:    { n: 'Азиатка',     skin: '#f6dcc0', sh: '#e8c29f', names: ['Юки','Сакура','Мин-джи','Лин','Мэй','Хана','Аюми','Джи-ын'] },
-  latina:   { n: 'Латинка',     skin: '#e2b48e', sh: '#c99470', names: ['Изабелла','Камила','Валентина','Лусия','Марисоль','Габриэла','Каролина'] },
-  european: { n: 'Европейка',   skin: '#f6d6c2', sh: '#e8b9a0', names: ['Клэр','Софи','Эмма','Лаура','Джулия','Хлоя','Элен'] },
-  scandi:   { n: 'Скандинавка', skin: '#fbe6da', sh: '#efc7b4', names: ['Астрид','Фрея','Ингрид','Сигрид','Лив','Майя'] },
-  african:  { n: 'Мулатка',     skin: '#a8714f', sh: '#8a5a3e', names: ['Амара','Зара','Нала','Аиша','Имани','Келли'] },
-  eastern:  { n: 'Восточная',   skin: '#e9c29e', sh: '#d3a57e', names: ['Лейла','Ясмин','Амира','Дина','Самира','Мадина'] },
+/** Черты лица по типажу — чтобы типажи легко различались на портрете */
+export interface Face {
+  eyeW: number; eyeH: number;            // ширина и высота глаз
+  mono?: boolean;                        // без складки века (азиатский разрез)
+  liner?: boolean; lashes?: boolean;     // стрелки / пышные ресницы
+  brow: number;                          // толщина бровей
+  nose: 'small' | 'straight' | 'button' | 'bridge' | 'wide';
+  lips: 'thin' | 'normal' | 'full';
+  hair: 'default' | 'straight' | 'wavy' | 'curly' | 'part';   // фактура и укладка
+  faceW: number; jaw: number;            // ширина лица и челюсти
+  cheek?: boolean; freckles?: boolean;   // скулы / веснушки
+  iris?: string;                         // цвет глаз, если он «типажный»
+  ear?: 'hoops' | 'drops';               // серьги
+}
+
+export const ETHNIC: Record<string, { n: string; skin: string; sh: string; names: string[]; f: Face }> = {
+  slavic:   { n: 'Славянка',    skin: '#f8dcc8', sh: '#eebfa6', names: ['Аня','Лиза','Маша','Катя','Соня','Вика','Алина','Даша','Полина','Настя','Варя','Лера'],
+    f: { eyeW: 1, eyeH: 1, brow: 2.2, nose: 'straight', lips: 'normal', hair: 'default', faceW: 0, jaw: 0, cheek: true, iris: '#6b8fb8' } },
+  asian:    { n: 'Азиатка',     skin: '#f7e1c2', sh: '#e8c49c', names: ['Юки','Сакура','Мин-джи','Лин','Мэй','Хана','Аюми','Джи-ын'],
+    f: { eyeW: 1.15, eyeH: 0.6, mono: true, brow: 2, nose: 'small', lips: 'normal', hair: 'straight', faceW: 2, jaw: 3 } },
+  latina:   { n: 'Латинка',     skin: '#d9a378', sh: '#bd845a', names: ['Изабелла','Камила','Валентина','Лусия','Марисоль','Габриэла','Каролина'],
+    f: { eyeW: 1.05, eyeH: 1.08, lashes: true, brow: 3, nose: 'button', lips: 'full', hair: 'wavy', faceW: 1, jaw: 1, ear: 'hoops' } },
+  european: { n: 'Европейка',   skin: '#f4d3bd', sh: '#e3b399', names: ['Клэр','Софи','Эмма','Лаура','Джулия','Хлоя','Элен'],
+    f: { eyeW: 1, eyeH: 0.95, brow: 2.4, nose: 'bridge', lips: 'normal', hair: 'default', faceW: -1, jaw: -1, iris: '#5f8a5a' } },
+  scandi:   { n: 'Скандинавка', skin: '#fdeee6', sh: '#f0cfbf', names: ['Астрид','Фрея','Ингрид','Сигрид','Лив','Майя'],
+    f: { eyeW: 0.95, eyeH: 0.95, brow: 1.6, nose: 'straight', lips: 'thin', hair: 'default', faceW: -2, jaw: -2, freckles: true, iris: '#5fb0e6' } },
+  african:  { n: 'Мулатка',     skin: '#8f5b3b', sh: '#704429', names: ['Амара','Зара','Нала','Аиша','Имани','Келли'],
+    f: { eyeW: 1.05, eyeH: 1, lashes: true, brow: 2.6, nose: 'wide', lips: 'full', hair: 'curly', faceW: 1, jaw: 1 } },
+  eastern:  { n: 'Восточная',   skin: '#e2b68d', sh: '#c8976c', names: ['Лейла','Ясмин','Амира','Дина','Самира','Мадина'],
+    f: { eyeW: 1.12, eyeH: 0.85, liner: true, lashes: true, brow: 3.8, nose: 'bridge', lips: 'full', hair: 'part', faceW: 0, jaw: -1, ear: 'drops' } },
 };
+
+/** Возрастная группа для портрета: 0 — 18–21, 1 — 22–25, 2 — 26–30, 3 — 31+ */
+export const ageGroup = (age: number) => age <= 21 ? 0 : age <= 25 ? 1 : age <= 30 ? 2 : 3;
 
 export const AGES: Record<string, { n: string; r: [number, number] }> = {
   a18: { n: '18–21', r: [18, 21] }, a22: { n: '22–25', r: [22, 25] },

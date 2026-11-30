@@ -5,10 +5,12 @@ import { finalScore } from '../systems/meta';
 import { AGENCY_PRICE } from '../data/config';
 import { STATS, APPEAR, AGES } from '../data/appearance';
 import { FACTS } from '../data/profile';
-import { ACH, ENDINGS } from '../data/meta';
+import { ACH, ENDINGS, RARITY, RARITY_ORDER } from '../data/meta';
 import { JOBS, RANKS, rankOf } from '../data/career';
 import { avatar } from './avatar';
-import { closeModal, clearQueue } from './modal';
+import { closeModal, clearQueue, modal } from './modal';
+import { DIFF, DIFF_ORDER } from '../data/difficulty';
+import { scene } from './scenes';
 
 const app = () => document.getElementById('app');
 
@@ -20,23 +22,47 @@ export function screenMenu() {
     <p class="sub">Найди её. Добейся её. Дойди до свадьбы.</p>
     <div class="modes">
       <div class="mode active" onclick="startCareer()"><b>💼 Карьера</b><span>Собери девушку по своим предпочтениям, узнай её получше, подстройся под её вкус и дойди до финала.</span></div>
-      ${['Цундэрэ', 'Яндэрэ', 'Кудэрэ', 'Дандэрэ'].map(x => `<div class="mode locked"><b>🔒 ${x}</b><span>Скоро</span></div>`).join('')}
+      ${['Кудэрэ', 'Дандэрэ'].map(x => `<div class="mode locked"><b>🔒 ${x}</b><span>Особый режим — скоро</span></div>`).join('')}
     </div>
     <div class="row" style="justify-content:center">
       ${has && has.phase !== 'win' ? `<button class="btn" onclick="continueGame()">▶ Продолжить (день ${has.day})</button>` : ''}
-      <button class="btn ghost" onclick="screenAch()">🏆 Достижения ${Object.keys(m.ach).length}/${ACH.length} и рекорды</button>
+      <button class="btn ghost" onclick="screenAch()">🏆 Достижения ${Object.keys(m.ach).filter(id => ACH.some(a => a.id === id)).length}/${ACH.length} и рекорды</button>
+      <button class="btn ghost" onclick="openSettings()">⚙️ Настройки</button>
     </div>
   </div>`;
+}
+
+export function openSettings() {
+  const m = loadMeta();
+  modal(`<h3>⚙️ Настройки</h3>
+    <div class="opts">
+      <button class="opt" onclick="toggleSound();openSettings()"><span>🔔 Звуки (сообщения, успех, достижения)</span><small>${m.sound !== false ? 'вкл' : 'выкл'}</small></button>
+      <button class="opt" onclick="toggleMusic();openSettings()"><span>🎵 Фоновая музыка</span><small>${m.music !== false ? 'вкл' : 'выкл'}</small></button>
+      <button class="opt" onclick="tutReset();openSettings()"><span>🎓 Показать обучение заново</span><small>${m.tutOff ? 'выключено' : Object.keys(m.tut).length + ' подсказок пройдено'}</small></button>
+    </div>
+    <h3>💾 Сохранение</h3>
+    <p><small>Игра хранится в браузере. Скачай файл, чтобы не потерять прогресс или перенести его на другой компьютер.</small></p>
+    <div class="row"><button class="btn" onclick="exportSave()">💾 Скачать сохранение</button><button class="btn ghost" onclick="importSave()">📂 Загрузить из файла</button></div>
+    <button class="btn ghost big" onclick="closeModal()">Закрыть</button>`);
 }
 
 export function screenAch() {
   const m = loadMeta();
   app().innerHTML = `<div class="menu" style="max-width:900px">
     <div class="row" style="justify-content:space-between"><h2>🏆 Достижения ${Object.keys(m.ach).length}/${ACH.length}</h2><button class="btn ghost sm" onclick="${S && S.phase === 'game' ? 'route()' : 'screenMenu()'}">Назад</button></div>
-    <div class="achs">${ACH.map(a => `<div class="ach ${m.ach[a.id] ? 'on' : ''}"><div class="ic">${m.ach[a.id] ? a.ic : '🔒'}</div><div><b>${a.t}</b><small>${a.d}</small></div></div>`).join('')}</div>
+    ${RARITY_ORDER.map(r => {
+      const list = ACH.filter(a => a.r === r), got = list.filter(a => m.ach[a.id]).length, R = RARITY[r];
+      return `<h3 class="rar-h" style="color:${R.c}">${R.n} <small>${got}/${list.length}</small></h3>
+        <div class="achs">${list.map(a => {
+          const on = !!m.ach[a.id], hidden = a.secret && !on;
+          return `<div class="ach ${on ? 'on' : ''}" style="--rc:${R.c}">
+            <div class="ic">${on ? a.ic : hidden ? '❓' : '🔒'}</div>
+            <div><b>${hidden ? 'Секретное достижение' : a.t}</b><small>${hidden ? 'Условие откроется, когда получишь' : a.d}</small></div></div>`;
+        }).join('')}</div>`;
+    }).join('')}
     <h2 style="margin-top:28px">📜 Рейтинг финалов</h2>
     ${m.records.length ? `<table class="rec"><tr><th>#</th><th>Девушка</th><th>Финал</th><th>Дней</th><th>Очки</th></tr>
-      ${m.records.map((r, i) => `<tr><td>${i + 1}</td><td>${r.name}</td><td>${ENDINGS[r.ending]?.ic || ''} ${ENDINGS[r.ending]?.t || r.ending}</td><td>${r.days}</td><td><b>${r.score}</b></td></tr>`).join('')}</table>`
+      ${m.records.map((r, i) => `<tr><td>${i + 1}</td><td>${r.name}${r.diff ? ` <small class="diff-${r.diff}">${DIFF[r.diff].ic}</small>` : ''}</td><td>${ENDINGS[r.ending]?.ic || ''} ${ENDINGS[r.ending]?.t || r.ending}</td><td>${r.days}</td><td><b>${r.score}</b></td></tr>`).join('')}</table>`
       : '<p class="sub">Пока ни одного финала. Дойди до свадьбы — и попадёшь сюда.</p>'}
   </div>`;
 }
@@ -47,6 +73,8 @@ function prefRow(k: string, name: string, opts: Record<string, string>) {
     ${Object.entries(opts).map(([v, n]) => `<span class="chip ${SETUP.prefs[k] === v ? 'on' : ''}" onclick="setPref('${k}','${v}')">${n}</span>`).join('')}
   </div></div>`;
 }
+
+const PREVIEW_AGE: Record<string, number> = { a18: 19, a22: 23, a26: 28, a31: 33 };
 
 function previewApp() {
   const def = { ethnic: 'slavic', hair: 'brunette', length: 'long', glasses: 'no', figure: 'slim', chest: 'medium', style: 'classic' };
@@ -67,10 +95,13 @@ export function screenSetup() {
         ${Object.entries(APPEAR).map(([k, a]) => prefRow(k, a.name, a.opts)).join('')}
         <small>Эти предпочтения остаются с тобой на всю игру: по ним считается, насколько девушка «идеальна».</small>
       </div>
-      <div class="panel"><h3>Характеристики <span class="pill">Осталось: ${st.left}</span></h3>
+      <div class="panel"><h3>Сложность — её характер</h3>
+        <div class="diffs">${DIFF_ORDER.map(k => { const D = DIFF[k]; return `<div class="diffc ${st.diff === k ? 'on' : ''}" onclick="setDiff('${k}')">
+          <b class="diff-${k}">${D.ic} ${D.n}</b><span>${D.sub}</span><small>${D.d}</small></div>`; }).join('')}</div>
+        <h3>Характеристики <span class="pill">Осталось: ${st.left}</span></h3>
         ${STATS.map(s => `<div class="alloc"><div><b>${s.icon} ${s.name}</b><small>${s.desc}</small></div>
           <div class="ctr"><button onclick="alloc('${s.id}',-1)">−</button><span>${st.stats[s.id]}</span><button onclick="alloc('${s.id}',1)">+</button></div></div>`).join('')}
-        <div class="preview">${avatar(previewApp(), 60, 130)}</div>
+        <div class="preview">${avatar(previewApp(), 60, 130, 'happy', PREVIEW_AGE[st.prefs.age] || 23)}</div>
         <button class="btn big" ${st.left > 0 ? 'disabled' : ''} onclick="finishSetup()">${st.left > 0 ? 'Распредели все 10 очков' : 'Найти её 💘'}</button>
       </div>
     </div></div>`;
@@ -105,12 +136,22 @@ export function screenEnding() {
       <div class="row" style="justify-content:center"><button class="btn" onclick="resetToMenu()">В главное меню</button><button class="btn ghost" onclick="screenAch()">🏆 Достижения</button></div></div>`;
     return;
   }
-  const g = G(), f = finalScore();
+  const g = G();
+  if (id === 'yandere') {
+    app().innerHTML = `<div class="menu">${avatar(g.app, 169, 180, 'romantic', g.age)}<h1>${e.ic} ${e.t}</h1>
+      <p class="sub">${e.d(g)}</p><div class="panel epi">${e.epi(g)}</div>
+      <p class="sub">Плохой финал · вместе ${S.day - g.since + 1} дн. · ревность дошла до 100%</p>
+      <div class="row" style="justify-content:center"><button class="btn" onclick="resetToMenu()">В главное меню</button><button class="btn ghost" onclick="screenAch()">🏆 Достижения</button></div></div>`;
+    return;
+  }
+  const f = finalScore(), D = DIFF[S.diff || 'normal'];
   app().innerHTML = `<div class="menu">
-    ${avatar(g.app, 169, 180, 'romantic')}
+    ${scene(id === 'elope' ? 'future' : id === 'free' ? 'home' : 'wedding')}
+    ${avatar(g.app, 169, 160, 'romantic', g.age)}
     <h1>${e.ic} ${e.t}</h1>
     <p class="sub">${e.d(g)}</p>
     <div class="score">${f.total}/100</div>
+    <p class="sub">${D.ic} Сложность «${D.n}» ×${f.mult} → <b>${f.rating}</b> очков в рейтинге</p>
     <div class="panel epi">${e.epi(g)}</div>
     <div class="panel" style="text-align:left;margin:20px 0">
       <p>👗 Совпадение с идеалом: <b>${Math.round(f.m * 100)}%</b> (×25) · ${matchInfo().ok}/${matchInfo().tot}</p>

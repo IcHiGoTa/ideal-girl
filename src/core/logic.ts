@@ -7,8 +7,13 @@ import { BODY, MSTYLE, SECRETS, FACTS, bodyIdx } from '../data/profile';
 import { tier, QUOTES, STYLEQ, DREAMS } from '../data/relationship';
 import { STAGES } from '../data/tasks';
 import { MOODS } from '../data/moods';
-import { JOBS, RANKS, rankOf } from '../data/career';
-import type { Girl, StatId } from '../types';
+import { JOBS, RANKS, rankOf, MYSTAT, REL_FRIEND } from '../data/career';
+import { DIFF, DIFF_QUOTES } from '../data/difficulty';
+import type { Girl, StatId, MyStat } from '../types';
+import { unlock } from '../systems/meta';
+import { tip } from '../systems/tutorial';
+import { scene, STAGE_SCENE } from '../ui/scenes';
+import { ageQuote } from '../data/voice';
 import { modal, toast } from '../ui/modal';
 import { renderGame } from '../ui/game';
 import { breakup } from '../systems/lifecycle';
@@ -51,12 +56,42 @@ export function chance(stat: StatId, mod: number) {
   return clamp(Math.round(30 + g.stats[stat] * 1.6 + g.rel * 0.12 + mod + compatMod() + sideMod()), 5, 95);
 }
 
-/** Изменить отношения. Плюс усиливается характером и совместимостью. Возвращает фактическое изменение. */
+/* --- твои характеристики (из 10) --- */
+export const diff = () => DIFF[S.diff || 'normal'];
+export function myStat(k: MyStat) {
+  const m = S.me;
+  if (k === 'look') return clamp(Math.round(1 + m.groom / 100 * 4 + m.fit / 100 * 3 + m.wear), 1, 10);
+  return clamp(Math.floor(m[k]), 1, 10);
+}
+/** Прокачать обаяние или ум (дробно; на новой целой единице — уведомление) */
+export function grow(k: 'charm' | 'mind', d: number) {
+  const before = Math.floor(S.me[k]);
+  S.me[k] = Math.min(10, S.me[k] + d);
+  if (Math.floor(S.me[k]) > before) { const s = MYSTAT[k]; toast(`${s.ic} ${s.n}: <b>${Math.floor(S.me[k])}/10</b>`); log(`${s.ic} ${s.n} выросло до ${Math.floor(S.me[k])}/10`, 'g'); }
+}
+/** Её требования, до которых ты не дотягиваешь */
+export const unmetWants = () => Object.entries(G().wants || {}).filter(([k, v]) => myStat(k as MyStat) < v) as [MyStat, number][];
+export const relCap = () => unmetWants().length ? REL_FRIEND : MAX_REL;
+
+/** Изменить отношения. Плюс усиливается характером, совместимостью и сложностью;
+ *  но если ты не дотягиваешь до её ожиданий — выше дружбы не поднимется. Возвращает фактическое изменение. */
 export function addRel(x: number) {
-  const g = G();
-  if (x > 0) x = Math.round(x * (1 + g.stats.char / 90) * (0.8 + compat() * 0.4));
-  g.rel = clamp(g.rel + x, 0, MAX_REL);
-  return x;
+  const g = G(), D = diff();
+  if (x > 0) x = Math.round(x * (1 + g.stats.char / 90) * (0.8 + compat() * 0.4) * D.gain);
+  else if (x < 0) x = Math.round(x * D.loss);
+  const before = g.rel;
+  if (x > 0) {
+    const cap = relCap();
+    const next = Math.min(before + x, Math.max(cap, before));
+    if (next < before + x && before + x > cap && !S.cnt.fz) {
+      S.cnt.fz = 1; unlock('friendzone');
+      log(`🧊 Френдзона: ${g.name} видит в тебе друга. Пока ты не дотянешь до её ожиданий, дальше ${REL_FRIEND}% не пойдёт`, 'b');
+      toast(`🧊 Френдзона! Ей чего-то в тебе не хватает — загляни во вкладку «Ты»`);
+      tip('friendzone');
+    }
+    g.rel = clamp(next, 0, MAX_REL);
+  } else g.rel = clamp(before + x, 0, MAX_REL);
+  return g.rel - before;
 }
 
 /** Цены растут вместе с её запросами */
@@ -67,6 +102,8 @@ export function factVal(f: string) {
   if (f === 'type') return `${BODY[g.likes.body]}, стиль «${MSTYLE[g.likes.style]}»`;
   if (f === 'secret') return SECRETS.find(s => s.id === g.secret).t;
   if (f === 'demand') return g.demand <= 0 ? 'неприхотлива, работа парня не важна' : `ждёт парня не ниже, чем «${JOBS[g.demand].n}»`;
+  if (f === 'wants') { const w = Object.entries(g.wants || {}); return w.length ? w.map(([k, v]) => `${MYSTAT[k].ic} ${MYSTAT[k].n.toLowerCase()} от ${v}/10`).join(', ') : 'любит тебя таким, какой ты есть'; }
+  if (f === 'bday') { const d = g.bday - S.day; return d > 0 ? `день ${g.bday} (через ${d} дн.)` : d === 0 ? 'сегодня!' : `был в день ${g.bday}`; }
   return g[f as 'music'];
 }
 /** Открыть факт из анкеты. Возвращает HTML-строку для окна (или пустую). */
@@ -84,6 +121,10 @@ export function newQuote() {
   else if (g.mood === 'sad' && Math.random() < .5) q = pick(['Обнимешь меня?..', 'Мне как-то грустно сегодня.', 'Побудь со мной.']);
   else if (t >= 2 && Math.random() < .35) q = STYLEQ[g.app.style];
   else if (t >= 1 && Math.random() < .3) q = pick([`Весь день сегодня — ${g.hobby}. Обожаю!`, `Ты когда-нибудь пробовал ${g.hobby}?`, 'Мне сегодня так хочется чего-нибудь вкусного...']);
+  // характер по сложности: цундэрэ огрызается, яндэрэ пугает
+  if (Math.random() < .4) q = ageQuote(g, t);   // голос по возрасту
+  const dq = DIFF_QUOTES[S.diff];
+  if (dq && Math.random() < .6) q = pick(dq[t]);
   S.quote = q;
 }
 
@@ -124,7 +165,7 @@ export function checkStage() {
       extra = `<p>💭 ${g.name} поделилась своей мечтой: <b>${d.name}</b>. Помоги её исполнить!</p><p>👥 Теперь ты можешь общаться со всеми её друзьями.</p>`;
       log(`Мечта ${g.name}: ${d.name}`, 'g');
     }
-    setTimeout(() => modal(`<div class="res">🎉</div><h3 class="center">Новый этап: ${STAGES[g.stage].name}</h3><p class="center">Ваши отношения вышли на новый уровень. +2 ⭐ очка прокачки.</p>${extra}<button class="btn big" onclick="closeModal()">Отлично</button>`), 50);
+    setTimeout(() => modal(`${scene(STAGE_SCENE[g.stage])}<h3 class="center">Новый этап: ${STAGES[g.stage].name}</h3><p class="center">Ваши отношения вышли на новый уровень. +2 ⭐ очка прокачки.</p>${extra}<button class="btn big" onclick="closeModal()">Отлично</button>`), 50);
   }
 }
 

@@ -9,6 +9,10 @@ import { modal, closeModal, later } from '../ui/modal';
 import { renderGame } from '../ui/game';
 import { breakup } from './lifecycle';
 import { unlock } from './meta';
+import { jealous, calm } from './yandere';
+import { sfx } from './audio';
+import { scene } from '../ui/scenes';
+import { voice } from '../data/voice';
 
 let CUR_LIFE: { id: string; opts: LifeOpt[] } | null = null;
 const onGame = () => S && S.phase === 'game' && !!document.getElementById('game');
@@ -17,8 +21,11 @@ const onGame = () => S && S.phase === 'game' && !!document.getElementById('game'
 export function maybeLife() {
   const g = G();
   if (g.lifeDay === S.day || S.day < 2 || Math.random() > 0.16) return;
+  const seen = S.lifeSeen || [];
   const pool = LIFE.filter(e => !e.when || e.when(g));
-  const e = pick(pool); g.lifeDay = S.day;
+  const fresh = pool.filter(e => !seen.includes(e.id));   // сначала то, чего ещё не было
+  const e = pick(fresh.length ? fresh : pool); g.lifeDay = S.day;
+  S.lifeSeen = fresh.length ? [...seen, e.id] : [e.id];
   if (e.mood) g.mood = e.mood;
   later(() => { if (onGame()) openLife(e.id); });
 }
@@ -47,8 +54,10 @@ export function doLife(i: number) {
   if (o.mood && ok) g.mood = o.mood;
   if (o.risk) g.cheat.risk = clamp(g.cheat.risk + o.risk, 0, 100);
   if (r > 0) { S.interacted = true; gainXp(2); }
-  if (r < 0) { g.bad++; S.cnt.bad = (S.cnt.bad || 0) + 1; }
-  const say = ok ? o.say : o.failSay;
+  if (r < 0) { g.bad++; S.cnt.bad = (S.cnt.bad || 0) + 1; jealous(10, 'не поддержал в трудную минуту'); if (S.phase !== 'game') return; }
+  else calm(3);
+  sfx(r > 0 ? 'good' : r < 0 ? 'bad' : 'msg');
+  const say = voice(ok ? o.say : o.failSay, g, r >= 0 ? 'pos' : 'neg');
   log(`${e.ic} ${e.t}: «${o.l}» → ${r > 0 ? '+' : ''}${r}%`, r > 0 ? 'g' : r < 0 ? 'b' : 'n');
   modal(`<div class="res">${e.ic}</div>${say ? `<div class="say"><span class="who">${g.name}:</span><span>«${say}»</span></div>` : ''}
     <p class="center">Отношения: ${dl(r)}</p><button class="btn big" onclick="closeModal()">Дальше</button>`);
@@ -60,7 +69,7 @@ export function revealCheat(from: string) {
   const g = G(), c = g.cheat; c.revealed = true;
   log(`💔 ${from} рассказала: ${g.name} изменила тебе ${c.with}`, 'b');
   save(); renderGame();
-  later(() => modal(`<div class="res">💔</div><h3 class="center">${g.name} тебе изменила</h3>
+  later(() => modal(`${scene('broken')}<h3 class="center">${g.name} тебе изменила</h3>
     <p class="center">${from} рассказала всё: это было ${c.with}, ${S.day - c.day > 0 ? `${S.day - c.day} дн. назад` : 'совсем недавно'}.</p>
     <div class="opts">
       <button class="opt" onclick="cheatChoice('talk')"><span>Поговорить с ней начистоту</span><small>зависит от: 💗 Характер</small></button>
