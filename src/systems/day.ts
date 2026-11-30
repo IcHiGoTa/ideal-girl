@@ -1,4 +1,4 @@
-// Время: энергия в реальном времени, игровые часы, сон и смена дня
+﻿// Время: энергия в реальном времени, игровые часы, сон и смена дня
 import { S, G, save, log } from '../core/state';
 import { clamp, hms, pick, rnd, dl } from '../core/util';
 import { addRel, after, newQuote, gainXp } from '../core/logic';
@@ -18,6 +18,7 @@ import { maybeLife } from './life';
 import { checkAch, unlock } from './meta';
 import { jealous, calm } from './yandere';
 import { bdayMorning, bdayNight } from './birthday';
+import { beardGrownCheck } from './selfcare';
 import { evolve } from './evolve';
 import { arcDaily, arcSilent } from './arcs';
 import { diff } from '../core/logic';
@@ -106,6 +107,7 @@ export function newDay() {
   if (!S.special && S.day > 2 && Math.random() < .35) { S.special = { i: rnd(0, SPECIALS.length - 1), left: 2 }; log(`⭐ Появилось особое задание: ${SPECIALS[S.special.i].t}`, 'g'); }
   if (!bdayMorning() && !arcSilent() && Math.random() < 0.45) herMorning();
   if (S.day >= g.nextChange) evolve();
+  beardGrownCheck();
   arcDaily();
 
   if (g.rel <= 0) return breakup(false);

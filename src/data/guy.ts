@@ -14,3 +14,17 @@ export const BEARD: Record<string, { n: string; days: number }> = {
   goatee: { n: 'Бородка', days: 3 }, full: { n: 'Борода', days: 5 },
 };
 export const HAIRCUT_PRICE = 40, DYE_PRICE = 70;
+
+/** Что нравится (love) и что раздражает (hate) девушке — по тому, какой стиль парней ей по вкусу (g.likes.style) */
+export const GUY_TASTE: Record<string, { love: string[]; hate: string[] }> = {
+  classic: { love: ['short', 'undercut', 'dark', 'brown', 'black', 'none', 'stubble'], hate: ['long', 'bald', 'blue', 'pink', 'full'] },
+  casual:  { love: ['short', 'curly', 'long', 'brown', 'blonde', 'stubble', 'goatee'], hate: ['bald', 'blue'] },
+  street:  { love: ['undercut', 'buzz', 'curly', 'ash', 'blonde', 'blue', 'pink', 'stubble'], hate: ['full', 'mustache'] },
+  sport:   { love: ['buzz', 'short', 'bald', 'dark', 'black', 'none', 'stubble'], hate: ['long', 'curly', 'pink', 'full'] },
+  alt:     { love: ['long', 'undercut', 'bald', 'black', 'red', 'blue', 'pink', 'full', 'goatee'], hate: ['short', 'brown'] },
+};
+/** +1 — в её вкусе, −1 — ей не нравится, 0 — всё равно */
+export const tasteOf = (style: string, k: string) => {
+  const t = GUY_TASTE[style] || GUY_TASTE.casual;
+  return t.love.includes(k) ? 1 : t.hate.includes(k) ? -1 : 0;
+};

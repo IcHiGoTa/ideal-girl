@@ -35,5 +35,14 @@ if (import.meta.env.DEV) {
     .then(([state, logic, tasksData, events, profile]) => { (window as any).__game = { state, logic, tasksData, events, profile, day, phone, life, career, meta }; });
 }
 
+// Режим приложения: офлайн-кэш (только в собранной версии, чтобы не мешать dev-серверу)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(() => {
+    // сразу кладём в кэш файлы игры, загруженные до service worker'а, — тогда офлайн работает с первого запуска
+    const own = performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin));
+    caches.open('ideal-girl-v1').then(c => c.addAll([location.href.split('#')[0], ...own])).catch(() => { /* не страшно */ });
+  }).catch(() => { /* без офлайна тоже играется */ }));
+}
+
 setInterval(day.tick, 1000);
 screenMenu();

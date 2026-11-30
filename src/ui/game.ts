@@ -23,7 +23,7 @@ import { tip, tipRehighlight } from '../systems/tutorial';
 import { isYan } from '../systems/yandere';
 import { isBday } from '../systems/birthday';
 import { guyAvatar, beardNow } from './guy';
-import { GUY_HAIR, GUY_HAIRC, BEARD, HAIRCUT_PRICE, DYE_PRICE } from '../data/guy';
+import { GUY_HAIR, GUY_HAIRC, BEARD, HAIRCUT_PRICE, DYE_PRICE, tasteOf } from '../data/guy';
 import { arcBanner, arcBlocks, arcBlockWhy } from '../systems/arcs';
 import { diff, myStat, unmetWants } from '../core/logic';
 import { MYSTAT, REL_FRIEND, WEAR } from '../data/career';
@@ -261,6 +261,8 @@ function lookPanel() {
   const changed = c.hair || c.color || c.beard;
   const can = !c.money || canDo('barber'), rich = S.money >= c.money;
   const mark = (cur: string, mine: string, k: string) => `${cur === k ? 'on' : ''} ${mine === k && cur !== k ? 'was' : ''}`;
+  // её вкус виден, когда узнал, какие парни ей нравятся
+  const G0 = G(), star = (k: string) => !G0.known.type ? '' : tasteOf(G0.likes.style, k) > 0 ? ' ★' : tasteOf(G0.likes.style, k) < 0 ? ' 👎' : '';
   const parts = [c.hair && `стрижка ${HAIRCUT_PRICE}$`, c.color && `покраска ${DYE_PRICE}$`, c.beard && (d.beard === 'none' ? 'побриться' : `борода — отрастёт за ${BEARD[d.beard].days} дн.`)].filter(Boolean);
   return `<section class="panel"><h3>💈 Образ</h3>
     <div class="look">
@@ -277,12 +279,12 @@ function lookPanel() {
       </div>
       <div class="look-opts">
         <div class="lbl">Причёска — ${HAIRCUT_PRICE}$</div>
-        <div class="chips">${Object.entries(GUY_HAIR).map(([k, n]) => `<span class="chip ${mark(d.hair, m.hair, k)}" onclick="tryLook('hair','${k}')">${n}</span>`).join('')}</div>
+        <div class="chips">${Object.entries(GUY_HAIR).map(([k, n]) => `<span class="chip ${mark(d.hair, m.hair, k)}" onclick="tryLook('hair','${k}')">${n}${star(k)}</span>`).join('')}</div>
         <div class="lbl" style="margin-top:10px">Цвет волос — ${DYE_PRICE}$</div>
-        <div class="chips">${Object.entries(GUY_HAIRC).map(([k, v]) => `<span class="chip ${mark(d.hairC, m.hairC, k)}" onclick="tryLook('hairC','${k}')"><i class="dot" style="background:${v.c}"></i>${v.n}</span>`).join('')}</div>
+        <div class="chips">${Object.entries(GUY_HAIRC).map(([k, v]) => `<span class="chip ${mark(d.hairC, m.hairC, k)}" onclick="tryLook('hairC','${k}')"><i class="dot" style="background:${v.c}"></i>${v.n}${star(k)}</span>`).join('')}</div>
         <div class="lbl" style="margin-top:10px">Борода и усы — бесплатно, но отрастают не сразу: ${BEARD[m.beard].n.toLowerCase()}${growing}</div>
-        <div class="chips">${Object.entries(BEARD).map(([k, v]) => `<span class="chip ${mark(d.beard, m.beard, k)}" onclick="tryLook('beard','${k}')">${v.n}${v.days > 1 ? ` · ${v.days} дн.` : ''}</span>`).join('')}</div>
-        <small>Стрижка и покраска вместе — один поход в барбершоп.</small>
+        <div class="chips">${Object.entries(BEARD).map(([k, v]) => `<span class="chip ${mark(d.beard, m.beard, k)}" onclick="tryLook('beard','${k}')">${v.n}${star(k)}${v.days > 1 ? ` · ${v.days} дн.` : ''}</span>`).join('')}</div>
+        <small>Стрижка и покраска вместе — один поход в барбершоп. ${G0.known.type ? '★ — в её вкусе, 👎 — ей не понравится.' : 'Узнай, какие парни ей нравятся, — и увидишь, что ей по вкусу.'} Она заметит перемены и напишет.</small>
       </div>
     </div>
   </section>`;

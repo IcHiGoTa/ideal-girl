@@ -1,4 +1,4 @@
-// Экраны: меню, создание девушки, расставание, финал, достижения
+﻿// Экраны: меню, создание девушки, расставание, финал, достижения
 import { S, SETUP, G, load, loadMeta } from '../core/state';
 import { matchInfo, dream } from '../core/logic';
 import { finalScore } from '../systems/meta';
@@ -41,8 +41,9 @@ export function openSettings() {
       <button class="opt" onclick="tutReset();openSettings()"><span>🎓 Показать обучение заново</span><small>${m.tutOff ? 'выключено' : Object.keys(m.tut).length + ' подсказок пройдено'}</small></button>
     </div>
     <h3>💾 Сохранение</h3>
-    <p><small>Игра хранится в браузере. Скачай файл, чтобы не потерять прогресс или перенести его на другой компьютер.</small></p>
-    <div class="row"><button class="btn" onclick="exportSave()">💾 Скачать сохранение</button><button class="btn ghost" onclick="importSave()">📂 Загрузить из файла</button></div>
+    <p><small>Игра хранится в браузере этого устройства. Чтобы перенести её на телефон (или обратно), скопируй код и отправь его себе в мессенджер.</small></p>
+    <div class="row"><button class="btn" onclick="exportCode()">📋 Скопировать код</button><button class="btn ghost" onclick="importCode()">⌨️ Ввести код</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="exportSave()">💾 Скачать файлом</button><button class="btn ghost sm" onclick="importSave()">📂 Загрузить файл</button></div>
     <button class="btn ghost big" onclick="closeModal()">Закрыть</button>`);
 }
 
