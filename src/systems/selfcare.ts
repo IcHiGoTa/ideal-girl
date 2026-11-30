@@ -5,7 +5,8 @@ import { BODY, MSTYLE, bodyIdx } from '../data/profile';
 import { WEAR } from '../data/career';
 import { renderGame } from '../ui/game';
 import { jealous } from './yandere';
-import { GUY_HAIR, GUY_HAIRC, BEARD, HAIRCUT_PRICE, DYE_PRICE, tasteOf } from '../data/guy';
+import { GUY_HAIR, GUY_HAIRC, BEARD, HAIRCUT_PRICE, DYE_PRICE, tasteOf, styleTaste } from '../data/guy';
+import { COST, DAY_END, type CostKey } from '../data/config';
 import { herSay } from './phone';
 import { G } from '../core/state';
 
@@ -27,59 +28,62 @@ export function selfAct(k: keyof typeof SELF_PRICE) {
   save(); after();
 }
 
-export function selfStyle(k: string) {
-  if (S.money < WARDROBE_PRICE || S.me.style === k || !spend('wardrobe')) return;
-  S.money -= WARDROBE_PRICE; S.me.style = k;
-  log(`👕 Новый гардероб: ${MSTYLE[k]}`); save(); after();
-}
-
-/* --- образ: причёска, цвет волос, борода --- */
+/* --- образ: причёска, цвет волос, борода, гардероб --- */
+type Look = { hair: string; hairC: string; beard: string; style: string };
+type Seen = Partial<Look>;
 /** Черновик образа: сначала примеряешь (бесплатно), потом подтверждаешь */
-export const lookDraft = () => UI.look || { hair: S.me.hair, hairC: S.me.hairC, beard: S.me.beard };
-/** Сколько стоит черновик: деньги и нужен ли поход в барбершоп */
+export const lookDraft = (): Look => ({ hair: S.me.hair, hairC: S.me.hairC, beard: S.me.beard, style: S.me.style, ...UI.look });
+/** Что меняется, сколько стоит и какие походы нужны (барбершоп, магазин) */
 export function lookCost(d = lookDraft()) {
-  const hair = d.hair !== S.me.hair, color = d.hairC !== S.me.hairC;
-  return { hair, color, beard: d.beard !== S.me.beard, money: (hair ? HAIRCUT_PRICE : 0) + (color ? DYE_PRICE : 0) };
+  const hair = d.hair !== S.me.hair, color = d.hairC !== S.me.hairC, style = d.style !== S.me.style;
+  const keys: CostKey[] = [...(hair || color ? ['barber' as CostKey] : []), ...(style ? ['wardrobe' as CostKey] : [])];
+  const energy = keys.reduce((a, k) => a + COST[k][0], 0), hours = keys.reduce((a, k) => a + COST[k][1], 0);
+  return {
+    hair, color, style, beard: d.beard !== S.me.beard, keys, energy, hours,
+    money: (hair ? HAIRCUT_PRICE : 0) + (color ? DYE_PRICE : 0) + (style ? WARDROBE_PRICE : 0),
+    why: S.energy < energy ? 'не хватает ⚡' : S.hour + hours > DAY_END ? 'поздно — ложись спать' : '',
+  };
 }
-export function tryLook(kind: 'hair' | 'hairC' | 'beard', k: string) {
-  if (kind === 'hair' && !GUY_HAIR[k] || kind === 'hairC' && !GUY_HAIRC[k] || kind === 'beard' && !BEARD[k]) return;
+export function tryLook(kind: keyof Look, k: string) {
+  if (kind === 'hair' && !GUY_HAIR[k] || kind === 'hairC' && !GUY_HAIRC[k] || kind === 'beard' && !BEARD[k] || kind === 'style' && !MSTYLE[k]) return;
   UI.look = { ...lookDraft(), [kind]: k }; renderGame();
 }
 export function resetLook() { UI.look = null; renderGame(); }
-/** Подтвердить примерку: стрижка и покраска — один поход в барбершоп; борода — бесплатно, но отрастает */
+/** Подтвердить примерку: стрижка и покраска — один поход в барбершоп, одежда — в магазин; борода — бесплатно, но отрастает */
 export function applyLook() {
   const d = lookDraft(), c = lookCost(d);
-  if (!c.hair && !c.color && !c.beard) return;
-  if (c.money) {
-    if (S.money < c.money || !spend('barber')) return;
-    S.money -= c.money;
-  }
+  if (!c.hair && !c.color && !c.beard && !c.style) return;
+  if (S.money < c.money || c.why) return;
+  c.keys.forEach(k => spend(k));
+  S.money -= c.money;
   const m = S.me;
   if (c.hair) { m.hair = d.hair; m.groom = Math.min(100, m.groom + 10); log(`💇 Новая причёска: ${GUY_HAIR[d.hair]}`); }
   if (c.color) { m.hairC = d.hairC; log(`🎨 Ты покрасил волосы: ${GUY_HAIRC[d.hairC].n.toLowerCase()}`); }
+  if (c.style) { m.style = d.style; log(`👕 Новый гардероб: ${MSTYLE[d.style]}`); }
   if (c.beard) {
     m.beard = d.beard; m.beardFrom = S.day;
     log(d.beard === 'none' ? '🪒 Ты гладко побрился' : `🧔 Ты решил отрастить: ${BEARD[d.beard].n.toLowerCase()} (${BEARD[d.beard].days} дн.)`);
   }
-  // она заметит: стрижку, покраску и бритьё — сразу; бороду и усы — когда отрастут
-  const seen: Partial<Record<'hair' | 'hairC' | 'beard', string>> = {};
+  // она заметит: стрижку, покраску, одежду и бритьё — сразу; бороду и усы — когда отрастут
+  const seen: Seen = {};
   if (c.hair) seen.hair = d.hair;
   if (c.color) seen.hairC = d.hairC;
+  if (c.style) seen.style = d.style;
   if (c.beard && d.beard === 'none') seen.beard = 'none';
   UI.look = null;
   if (Object.keys(seen).length) lookReact(seen);
   save();
-  if (c.money) after(); else renderGame();
+  if (c.keys.length) after(); else renderGame();
 }
-
 /** Её реакция в телефоне на твой новый образ — по её вкусу */
-export function lookReact(seen: Partial<Record<'hair' | 'hairC' | 'beard', string>>) {
+export function lookReact(seen: Seen) {
   const g = G(); if (!g) return;
   const st = g.likes.style;
   const parts: string[] = [];
   let score = 0;
   if (seen.hair) { score += tasteOf(st, seen.hair); parts.push(seen.hair === 'bald' ? 'ты побрился налысо' : `новая причёска — ${GUY_HAIR[seen.hair].toLowerCase()}`); }
   if (seen.hairC) { score += tasteOf(st, seen.hairC); parts.push(`волосы теперь ${GUY_HAIRC[seen.hairC].n.toLowerCase()}`); }
+  if (seen.style) { score += styleTaste(st, seen.style); parts.push(`новый стиль — ${MSTYLE[seen.style].toLowerCase()}`); }
   if (seen.beard) { score += tasteOf(st, seen.beard); parts.push(seen.beard === 'none' ? 'ты гладко побрился' : `у тебя ${BEARD[seen.beard].n.toLowerCase()}`); }
   const what = parts.join(', ');
   if (score > 0) {

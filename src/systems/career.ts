@@ -1,5 +1,5 @@
-// Работа парня: смены, учёба, повышение
-import { S, save, log } from '../core/state';
+﻿// Работа парня: смены, учёба, повышение
+import { S, save, log, bump } from '../core/state';
 import { clamp, rnd } from '../core/util';
 import { spend, after, gainXp, grow } from '../core/logic';
 import { JOBS, studyPrice } from '../data/career';
@@ -10,7 +10,7 @@ export function actWork() {
   if (!spend('work')) return;
   const j = S.job, job = JOBS[j.lvl];
   const pay = Math.round(job.pay * (0.9 + Math.random() * 0.2) * (j.perf >= 80 ? 1.15 : 1));
-  S.money += pay; j.lastWork = S.day;
+  S.money += pay; j.lastWork = S.day; bump('earned', pay); bump('shifts');
   j.perf = clamp(j.perf + 12, 0, 100);
   j.xp += j.perf >= 80 ? 2 : 1;
   log(`💼 Смена «${job.n}»: +${pay}$${j.perf >= 80 ? ' (с премией)' : ''}`);

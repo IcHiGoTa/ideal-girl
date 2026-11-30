@@ -1,7 +1,7 @@
 ﻿import './styles.css';
 import { closeModal } from './ui/modal';
 import { screenMenu, screenSetup, screenAch } from './ui/screens';
-import { setTab, togglePhone } from './ui/game';
+import { setTab, togglePhone, setSub, toggleCard } from './ui/game';
 import * as lifecycle from './systems/lifecycle';
 import * as actions from './systems/actions';
 import * as dialog from './systems/dialog';
@@ -19,11 +19,11 @@ import * as tutorial from './systems/tutorial';
 import * as saveio from './systems/saveio';
 import * as audio from './systems/audio';
 import * as arcs from './systems/arcs';
-import { openSettings } from './ui/screens';
+import { openSettings, setupGo } from './ui/screens';
 
 // Обработчики из onclick="..." в разметке должны быть глобальными
 Object.assign(window, {
-  closeModal, screenMenu, screenSetup, screenAch, setTab, togglePhone, openSettings,
+  closeModal, screenMenu, screenSetup, screenAch, setTab, togglePhone, setSub, toggleCard, openSettings, setupGo,
   ...lifecycle, ...actions, ...dialog, ...selfcare, ...friends, ...tasks, ...day,
   ...career, ...date, ...phone, ...life, ...meta, ...birthday, ...tutorial, ...saveio, ...audio, ...arcs,
 });

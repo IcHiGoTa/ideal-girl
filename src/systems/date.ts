@@ -1,5 +1,5 @@
-// Свидание из трёх выборов: место, образ, тема разговора
-import { S, G, log } from '../core/state';
+﻿// Свидание из трёх выборов: место, образ, тема разговора
+import { S, G, log, bump } from '../core/state';
 import { rnd, dl } from '../core/util';
 import { spend, canDo, whyNot, costTag, after, chance, addRel, learn, price, gainXp, grow } from '../core/logic';
 import { jealous, calm } from './yandere';
@@ -43,7 +43,7 @@ export function goDate() {
   const g = G(), p = D.places[D.p], o = D.outfits[D.o], t = D.topics[D.t], cost = total();
   if (S.money < cost || !spend('date')) return;
   const c = dateChance(); D = null;
-  S.money -= cost; S.interacted = true;
+  S.money -= cost; S.interacted = true; bump('dates'); bump('spentHer', cost);
   const learned = learn(p.learn, 'На свидании');
   const verdict = (x: DatePart) => { const m = partMod(x); return `<div class="relrow"><span>${m >= 6 ? '👍' : m >= 0 ? '😐' : '👎'} ${x.l}</span><small>${x.note || (m >= 6 ? 'Ей понравилось' : m >= 0 ? 'Нормально' : 'Мимо')}</small></div>`; };
   let r: number, head: string;

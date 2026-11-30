@@ -1,4 +1,4 @@
-// Общие типы игры
+﻿// Общие типы игры
 
 export type StatId = 'char' | 'look' | 'skill' | 'intel' | 'social';
 export type Stats = Record<StatId, number>;
@@ -77,7 +77,7 @@ export interface State {
   diff: DiffId;
   lifeSeen?: string[];       // какие неожиданные события уже были (чтобы не повторялись)
   /** Сюжетное событие на несколько дней (авария, молчание, отец против) */
-  arc?: { id: 'accident' | 'silence' | 'father'; day: number; step: number; need?: number; with?: string; innocent?: boolean; used?: string[] } | null;
+  arc?: { id: 'accident' | 'silence' | 'father' | 'fired' | 'chores' | 'colleague' | 'gossip'; day: number; step: number; need?: number; with?: string; innocent?: boolean; used?: string[] } | null;
   arcsSeen?: string[];
   debt?: number;             // кредит: списывается каждый день
   diary: DiaryEntry[];

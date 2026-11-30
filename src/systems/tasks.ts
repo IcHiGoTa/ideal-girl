@@ -1,5 +1,5 @@
-// Задания этапов, особые задания, мечта, изменение внешности
-import { S, G, CUR, setCUR, CH, val, log } from '../core/state';
+﻿// Задания этапов, особые задания, мечта, изменение внешности
+import { S, G, CUR, setCUR, CH, val, log, bump } from '../core/state';
 import { clamp, dl } from '../core/util';
 import { spend, canDo, whyNot, costTag, after, chance, addRel, learn, dream, dreamChance, changeChance, price, gainXp } from '../core/logic';
 import { CHANGE_COST } from '../data/config';
@@ -33,7 +33,7 @@ export function doTask(i: number) {
   if (!CUR || CUR.kind !== 'task') return;
   const id = CUR.id, t = TASKS[id], o = CUR.opts[i], g = G(), cost = price(o.cost || 0);
   if (S.money < cost || !spend('task')) return;
-  S.money -= cost; S.interacted = true; setCUR(null);
+  S.money -= cost; S.interacted = true; setCUR(null); bump('spentHer', cost);
   if (o.end) { g.done[id] = true; return finish(o.end); }
   const label = val(o.l);
   if (id === 'proposal' && label.includes('крыше') && g.secret === 'heights') unlock('roof');

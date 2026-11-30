@@ -25,7 +25,7 @@ export function setCUR(v: typeof CUR) { CUR = v; }
 export const CH: { attr: string; v: string | null } = { attr: 'hair', v: null };
 
 /** Состояние интерфейса (не сохраняется) */
-export const UI: { tab: 'girl' | 'me' | 'friends' | 'diary'; chat: string | null; look?: { hair: string; hairC: string; beard: string } | null; phoneOpen?: boolean } = { tab: 'girl', chat: null };
+export const UI: { tab: 'girl' | 'me' | 'friends' | 'diary'; chat: string | null; look?: { hair: string; hairC: string; beard: string } | null; phoneOpen?: boolean; sub?: Record<string, string>; cardOpen?: boolean } = { tab: 'girl', chat: null };
 
 export const G = (): Girl => S.girl;
 export const val = <T>(x: ByGirl<T>): T => (typeof x === 'function' ? (x as (g: Girl) => T)(S.girl) : x);
@@ -90,3 +90,7 @@ export function loadMeta(): Meta {
   return m;
 }
 export function saveMeta(m: Meta) { store.setItem(META, JSON.stringify(m)); }
+
+
+/** Увеличить счётчик для статистики финала (S.cnt) */
+export const bump = (k: string, n = 1) => { S.cnt[k] = (S.cnt[k] || 0) + n; };

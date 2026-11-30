@@ -1,4 +1,4 @@
-// Перенос сохранения: файлом или текстовым кодом (удобно переслать себе в мессенджер с ПК на телефон)
+﻿// Перенос сохранения: файлом или текстовым кодом (удобно переслать себе в мессенджер с ПК на телефон)
 import { store, SAVE, META } from '../core/state';
 import { modal, closeModal, toast } from '../ui/modal';
 import { screenMenu } from '../ui/screens';
@@ -85,6 +85,12 @@ export async function makeCode() {
 
 /** Показать код и сразу попробовать скопировать его */
 export async function exportCode() {
+  if (!store.getItem(SAVE) && !store.getItem(META)) {
+    return modal(`<h3>📋 Нечего переносить</h3>
+      <p>На этом устройстве (в этом браузере) ещё нет игры. Код нужно копировать там, где ты уже играл.</p>
+      <p><small>Каждый браузер и каждый адрес игры хранят прогресс отдельно: игра на сайте и игра на компьютере через localhost — это два разных сохранения.</small></p>
+      <button class="btn ghost big" onclick="closeModal()">Понятно</button>`);
+  }
   const code = await makeCode();
   let copied = false;
   try { await navigator.clipboard.writeText(code); copied = true; } catch { /* покажем для ручного копирования */ }
@@ -122,7 +128,8 @@ export async function readCode() {
 
 /* ---------- общее подтверждение ---------- */
 function askImport(d: any, what: string) {
-  if (d?.game !== 'ideal-girl' || (!d.save && !d.meta)) return toast('❌ Это не сохранение «Идеальной девушки»');
+  if (d?.game !== 'ideal-girl') return toast('❌ Это не сохранение «Идеальной девушки»');
+  if (!d.save && !d.meta) return toast('❌ В коде пусто: его скопировали там, где игры ещё не было');
   let info = '';
   try { const s = JSON.parse(d.save); if (s?.girl) info = `${s.girl.name}, день ${s.day}`; } catch { /* без игры — только достижения */ }
   (window as any).__import = d;

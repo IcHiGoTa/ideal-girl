@@ -1,4 +1,4 @@
-// Твой внешний вид: причёски, цвет волос, борода и усы
+﻿// Твой внешний вид: причёски, цвет волос, борода и усы
 
 export const GUY_HAIR: Record<string, string> = {
   short: 'Классика', undercut: 'Андеркат', long: 'Длинные', curly: 'Кудри', buzz: 'Ёжик', bald: 'Налысо',
@@ -28,3 +28,9 @@ export const tasteOf = (style: string, k: string) => {
   const t = GUY_TASTE[style] || GUY_TASTE.casual;
   return t.love.includes(k) ? 1 : t.hate.includes(k) ? -1 : 0;
 };
+
+/** Стиль одежды: её любимый — +1; противоположный — −1 */
+const STYLE_CLASH: Record<string, string[]> = {
+  classic: ['street', 'alt'], casual: [], street: ['classic'], sport: ['alt'], alt: ['classic', 'sport'],
+};
+export const styleTaste = (liked: string, k: string) => k === liked ? 1 : (STYLE_CLASH[liked] || []).includes(k) ? -1 : 0;
